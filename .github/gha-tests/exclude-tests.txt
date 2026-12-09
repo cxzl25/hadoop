@@ -26,7 +26,6 @@
 **/org/apache/hadoop/hdfs/TestBlockStoragePolicy.java
 **/org/apache/hadoop/hdfs/TestDecommissionWithStriped.java
 **/org/apache/hadoop/hdfs/TestDFSClientRetries.java
-**/org/apache/hadoop/hdfs/TestDFSUtil.java
 **/org/apache/hadoop/hdfs/TestFileCreation.java
 **/org/apache/hadoop/hdfs/TestMaintenanceState.java
 **/org/apache/hadoop/hdfs/TestPread.java
@@ -39,17 +38,13 @@
 **/org/apache/hadoop/hdfs/server/balancer/TestBalancerRPCDelay.java
 **/org/apache/hadoop/hdfs/server/balancer/TestBalancerWithHANameNodes.java
 **/org/apache/hadoop/hdfs/server/balancer/TestBalancerWithMultipleNameNodes.java
-**/org/apache/hadoop/hdfs/server/blockmanagement/TestBlockReportLease.java
 **/org/apache/hadoop/hdfs/server/blockmanagement/TestBlockTokenWithDFSStriped.java
 **/org/apache/hadoop/hdfs/server/blockmanagement/TestBlockTokenWithShortCircuitRead.java
-**/org/apache/hadoop/hdfs/server/datanode/TestBPOfferService.java
 **/org/apache/hadoop/hdfs/server/datanode/TestDataNodeErasureCodingMetrics.java
 **/org/apache/hadoop/hdfs/server/datanode/TestDataNodeVolumeFailureReporting.java
 **/org/apache/hadoop/hdfs/server/datanode/TestDirectoryScanner.java
-**/org/apache/hadoop/hdfs/server/namenode/TestEditLogRace.java
 **/org/apache/hadoop/hdfs/server/namenode/TestFsck.java
 **/org/apache/hadoop/hdfs/server/namenode/ha/TestUpdateBlockTailing.java
-**/org/apache/hadoop/hdfs/server/datanode/TestIncrementalBlockReports.java
 **/org/apache/hadoop/hdfs/server/datanode/fsdataset/impl/TestFsVolumeList.java
 **/org/apache/hadoop/hdfs/server/namenode/TestCacheDirectivesWithViewDFS.java
 **/org/apache/hadoop/hdfs/server/namenode/TestCacheDirectives.java
@@ -158,7 +153,6 @@
 **/org/apache/hadoop/mapreduce/TestLargeSort.java
 
 # hadoop-hdfs-rbf
-**/org/apache/hadoop/hdfs/server/federation/router/TestConnectionManager.java
 **/org/apache/hadoop/hdfs/server/federation/router/TestRouterClientRejectOverload.java
 **/org/apache/hadoop/hdfs/server/federation/router/TestRouterFaultTolerant.java
 **/org/apache/hadoop/hdfs/server/federation/router/TestRouterNamenodeHeartbeat.java
