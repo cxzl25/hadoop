@@ -27,7 +27,6 @@ import java.nio.ByteBuffer;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 
-import org.apache.hadoop.fs.BlockLocation;
 import org.apache.hadoop.fs.ChecksumException;
 import org.apache.hadoop.fs.FSDataInputStream;
 import org.apache.hadoop.fs.FileSystem;
@@ -47,6 +46,7 @@ import org.apache.hadoop.hdfs.client.HdfsDataInputStream;
 import org.apache.hadoop.hdfs.protocol.BlockType;
 import org.apache.hadoop.hdfs.protocol.ErasureCodingPolicy;
 import org.apache.hadoop.hdfs.protocol.ExtendedBlock;
+import org.apache.hadoop.hdfs.protocol.LocatedStripedBlock;
 import org.apache.hadoop.hdfs.server.datanode.CachingStrategy;
 import org.apache.hadoop.hdfs.shortcircuit.ShortCircuitCache;
 import org.apache.hadoop.hdfs.shortcircuit.ShortCircuitReplica;
@@ -62,7 +62,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -853,19 +855,34 @@ public class TestBlockReaderLocal {
       Path ecFile = new Path(ecDir, "file2");
       DFSTestUtil.createFile(fs, ecFile, length, repl, randomSeed);
 
-      // Shutdown a DataNode that holds a data block, to trigger EC decoding.
-      final BlockLocation[] locs = fs.getFileBlockLocations(ecFile, 0, length);
-      final String[] nodes = locs[0].getNames();
-      cluster.stopDataNode(nodes[0]);
+      // Shutdown the DataNode that holds data block 0, to trigger EC decoding.
+      final LocatedStripedBlock blockGroup = (LocatedStripedBlock)
+          fs.getClient().getLocatedBlocks(ecFile.toString(), 0, length).get(0);
+      String dataBlockNode = null;
+      for (int i = 0; i < blockGroup.getBlockIndices().length; i++) {
+        if (blockGroup.getBlockIndices()[i] == 0) {
+          dataBlockNode = blockGroup.getLocations()[i].getXferAddr();
+        }
+      }
+      assertNotNull(dataBlockNode);
+      cluster.stopDataNode(dataBlockNode);
 
+      byte[] ecBuf = new byte[length];
       try (HdfsDataInputStream in = (HdfsDataInputStream) fs.open(ecFile)) {
-        IOUtils.readFully(in, buf, 0, length);
+        IOUtils.readFully(in, ecBuf, 0, length);
 
+        // Data block 0 is unavailable, so its bytes can only be correct if
+        // they were reconstructed by EC decoding.
+        assertArrayEquals(
+            DFSTestUtil.calculateFileContentsFromSeed(randomSeed, length),
+            ecBuf);
         ReadStatistics stats = in.getReadStatistics();
         assertEquals(BlockType.STRIPED, stats.getBlockType());
         assertEquals(length, stats.getTotalLocalBytesRead());
         assertEquals(length, stats.getTotalBytesRead());
-        assertTrue(stats.getTotalEcDecodingTimeMillis() > 0);
+        // Decoding time is measured in milliseconds, and a fast decoder (e.g.
+        // native ISA-L) can finish within 1 ms, so it may be recorded as 0.
+        assertTrue(stats.getTotalEcDecodingTimeMillis() >= 0);
       }
     }
   }
