@@ -194,12 +194,11 @@ jobs:
       max-parallel: 8
       matrix:
         include:
-          - { comment: hdfs-1, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestDFSUtil,TestBPOfferService,TestIncrementalBlockReports,TestBlockReportLease,TestEditLogRace", rounds: 2 }
-          - { comment: hdfs-2, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestDFSUtil,TestBPOfferService,TestIncrementalBlockReports,TestBlockReportLease,TestEditLogRace", rounds: 2 }
-          - { comment: hdfs-3, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestDFSUtil,TestBPOfferService,TestIncrementalBlockReports,TestBlockReportLease,TestEditLogRace", rounds: 2 }
-          - { comment: hdfs-4, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestDFSUtil,TestBPOfferService,TestIncrementalBlockReports,TestBlockReportLease,TestEditLogRace", rounds: 2 }
-          - { comment: hdfs-5, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestDFSUtil,TestBPOfferService,TestIncrementalBlockReports,TestBlockReportLease,TestEditLogRace", rounds: 2 }
-          - { comment: rbf, module: ":hadoop-hdfs-rbf", dir: hadoop-hdfs-project/hadoop-hdfs-rbf, tests: "TestConnectionManager", rounds: 10 }
+          - { comment: editlograce-1, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestEditLogRace", rounds: 4 }
+          - { comment: editlograce-2, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestEditLogRace", rounds: 4 }
+          - { comment: editlograce-3, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestEditLogRace", rounds: 4 }
+          - { comment: editlograce-4, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestEditLogRace", rounds: 4 }
+          - { comment: editlograce-5, module: ":hadoop-hdfs", dir: hadoop-hdfs-project/hadoop-hdfs, tests: "TestEditLogRace", rounds: 4 }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6
