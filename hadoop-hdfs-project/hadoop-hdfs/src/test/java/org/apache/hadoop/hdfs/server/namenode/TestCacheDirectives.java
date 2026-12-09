@@ -37,7 +37,6 @@ import java.io.IOException;
 import java.security.PrivilegedExceptionAction;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.Iterator;
@@ -761,14 +760,6 @@ public class TestCacheDirectives {
   private static void waitForCachedBlocks(NameNode nn,
       final int expectedCachedBlocks, final int expectedCachedReplicas,
       final String logString) throws Exception {
-    final String bpid = nn.getNamesystem().getBlockPoolId();
-    final NamenodeProtocols nnRpc = nn.getRpcServer();
-    Thread.sleep(5000);
-    for (DataNode dn : cluster.getDataNodes()) {
-      if (dn.getFSDataset() != null && dn.getFSDataset().getCacheUsed() == 0L) {
-        nnRpc.cacheReport(dn.getDNRegistrationForBP(bpid), bpid, Collections.emptyList());
-      }
-    }
     final FSNamesystem namesystem = nn.getNamesystem();
     final CacheManager cacheManager = namesystem.getCacheManager();
     LOG.info("Waiting for " + expectedCachedBlocks + " blocks with " +

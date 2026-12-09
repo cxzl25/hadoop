@@ -1,0 +1,9 @@
+**/org/apache/hadoop/hdfs/server/datanode/TestBPOfferService.java
+**/org/apache/hadoop/hdfs/server/datanode/TestDatanodeRegister.java
+**/org/apache/hadoop/hdfs/server/datanode/TestBpServiceActorScheduler.java
+**/org/apache/hadoop/hdfs/server/datanode/fsdataset/impl/TestFsDatasetCache.java
+**/org/apache/hadoop/hdfs/server/datanode/TestDataNodeLifeline.java
+**/org/apache/hadoop/hdfs/server/datanode/TestTriggerBlockReport.java
+**/org/apache/hadoop/hdfs/server/datanode/TestDataNodeMultipleRegistrations.java
+**/org/apache/hadoop/hdfs/server/datanode/TestBlockPoolManager.java
+**/org/apache/hadoop/hdfs/server/datanode/TestRefreshNamenodes.java
