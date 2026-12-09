@@ -1,0 +1,15 @@
+**/org/apache/hadoop/mapred/TestMerge.java
+**/org/apache/hadoop/mapred/TestClusterMapReduceTestCase.java
+**/org/apache/hadoop/mapred/TestMiniMRWithDFSWithDistinctUsers.java
+**/org/apache/hadoop/mapred/TestJobName.java
+**/org/apache/hadoop/mapred/TestJobCounters.java
+**/org/apache/hadoop/mapred/TestMiniMRClientCluster.java
+**/org/apache/hadoop/mapred/TestJobCleanup.java
+**/org/apache/hadoop/mapred/pipes/TestPipeApplication.java
+**/org/apache/hadoop/mapreduce/lib/output/TestJobOutputCommitter.java
+**/org/apache/hadoop/mapreduce/v2/TestMROldApiJobs.java
+**/org/apache/hadoop/mapreduce/v2/TestMRJobsWithHistoryService.java
+**/org/apache/hadoop/mapreduce/v2/TestUberAM.java
+**/org/apache/hadoop/mapreduce/v2/TestMRJobsWithProfiler.java
+**/org/apache/hadoop/mapreduce/security/TestBinaryTokenFile.java
+**/org/apache/hadoop/mapreduce/TestMapReduceLazyOutput.java

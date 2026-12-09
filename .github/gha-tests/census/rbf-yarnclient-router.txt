@@ -1,0 +1,16 @@
+**/org/apache/hadoop/hdfs/server/federation/router/TestConnectionManager.java
+**/org/apache/hadoop/hdfs/server/federation/router/TestRouterClientRejectOverload.java
+**/org/apache/hadoop/hdfs/server/federation/router/TestRouterFaultTolerant.java
+**/org/apache/hadoop/hdfs/server/federation/router/async/TestRouterAsyncRpcClient.java
+**/org/apache/hadoop/hdfs/server/federation/router/async/TestRouterAsyncRPCMultipleDestinationMountTableResolver.java
+**/org/apache/hadoop/hdfs/server/federation/router/security/token/TestSQLDelegationTokenSecretManagerImpl.java
+**/org/apache/hadoop/yarn/client/TestApplicationClientProtocolOnHA.java
+**/org/apache/hadoop/yarn/client/TestApplicationMasterServiceProtocolForTimelineV2.java
+**/org/apache/hadoop/yarn/client/TestApplicationMasterServiceProtocolOnHA.java
+**/org/apache/hadoop/yarn/client/TestResourceTrackerOnHA.java
+**/org/apache/hadoop/yarn/client/TestRMFailover.java
+**/org/apache/hadoop/yarn/client/api/impl/TestAMRMClient.java
+**/org/apache/hadoop/yarn/server/router/webapp/TestFederationInterceptorREST.java
+**/org/apache/hadoop/yarn/server/router/webapp/TestFederationWebApp.java
+**/org/apache/hadoop/yarn/server/router/webapp/TestRouterWebServicesREST.java
+**/org/apache/hadoop/yarn/server/router/subcluster/fair/TestYarnFederationWithFairScheduler.java
