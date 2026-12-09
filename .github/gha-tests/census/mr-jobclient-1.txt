@@ -1,0 +1,16 @@
+**/org/apache/hadoop/mapred/TestJobSysDirWithDFS.java
+**/org/apache/hadoop/mapred/TestMiniMRChildTask.java
+**/org/apache/hadoop/mapred/TestReduceFetchFromPartialMem.java
+**/org/apache/hadoop/mapred/TestLazyOutput.java
+**/org/apache/hadoop/mapred/TestMiniMRClasspath.java
+**/org/apache/hadoop/mapred/TestMRTimelineEventHandling.java
+**/org/apache/hadoop/mapred/TestClusterMRNotification.java
+**/org/apache/hadoop/mapred/TestReduceFetch.java
+**/org/apache/hadoop/mapreduce/TestMRJobClient.java
+**/org/apache/hadoop/mapreduce/TestChild.java
+**/org/apache/hadoop/mapreduce/v2/TestMiniMRProxyUser.java
+**/org/apache/hadoop/mapreduce/v2/TestMRAMWithNonNormalizedCapabilities.java
+**/org/apache/hadoop/mapreduce/v2/TestSpeculativeExecution.java
+**/org/apache/hadoop/mapreduce/security/TestMRCredentials.java
+**/org/apache/hadoop/mapreduce/security/ssl/TestEncryptedShuffle.java
+**/org/apache/hadoop/mapreduce/TestLargeSort.java
