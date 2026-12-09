@@ -1,0 +1,9 @@
+**/org/apache/hadoop/hdfs/TestDecommissionWithStriped.java
+**/org/apache/hadoop/hdfs/TestPread.java
+**/org/apache/hadoop/hdfs/TestReplaceDatanodeFailureReplication.java
+**/org/apache/hadoop/hdfs/server/balancer/TestBalancerWithMultipleNameNodes.java
+**/org/apache/hadoop/hdfs/server/datanode/TestBPOfferService.java
+**/org/apache/hadoop/hdfs/server/namenode/TestEditLogRace.java
+**/org/apache/hadoop/hdfs/server/namenode/TestCacheDirectivesWithViewDFS.java
+**/org/apache/hadoop/hdfs/server/namenode/ha/TestBootstrapStandbyWithQJM.java
+**/org/apache/hadoop/hdfs/web/TestWebHdfsTimeouts.java

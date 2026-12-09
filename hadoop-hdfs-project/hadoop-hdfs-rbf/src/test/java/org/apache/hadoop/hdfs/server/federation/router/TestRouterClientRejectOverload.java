@@ -77,6 +77,9 @@ public class TestRouterClientRejectOverload {
 
   private StateStoreDFSCluster cluster;
 
+  private static final org.slf4j.Logger DIAG_LOG =
+      org.slf4j.LoggerFactory.getLogger(TestRouterClientRejectOverload.class);
+
   @AfterEach
   public void cleanup() {
     if (cluster != null) {
@@ -400,6 +403,8 @@ public class TestRouterClientRejectOverload {
               .getNamenodesForNameserviceId("ns0", false);
 
       String nsId = ns0.get(1).getNamenodeId();
+      DIAG_LOG.info("DIAG router {} ns0 view {} -> activating {}",
+          routerContext.getRouter().getRouterId(), ns0, nsId);
       cluster.switchToActive("ns0", nsId);
       // Manually trigger the heartbeat, but the router does not manually load the cache
       Collection<NamenodeHeartbeatService> heartbeatServices = routerContext
@@ -416,6 +421,14 @@ public class TestRouterClientRejectOverload {
             .getRouter().getRpcServer().getRPCMetrics();
     // Original failures
     long originalRouter0Failures = rpcMetrics0.getProxyOpNoNamenodes();
+    for (RouterContext rc : cluster.getRouters()) {
+      DIAG_LOG.info("DIAG before getFileInfo router {} ns0 view {}", rc.getRouter().getRouterId(),
+          rc.getRouter().getNamenodeResolver().getNamenodesForNameserviceId("ns0", false));
+    }
+    for (MiniRouterDFSCluster.NamenodeContext nc : cluster.getNamenodes()) {
+      DIAG_LOG.info("DIAG NN {} {} state {}", nc.getNameserviceId(), nc.getNamenodeId(),
+          nc.getNamenode().getNameNodeState());
+    }
 
     /*
      * At this time, the router has recorded 2 standby namenodes in memory,
@@ -425,6 +438,9 @@ public class TestRouterClientRejectOverload {
      */
     routerClient.getFileInfo("/");
     long successReadTime = Time.now();
+    DIAG_LOG.info("DIAG after getFileInfo failures {} -> {}, elapsed {} ms",
+        originalRouter0Failures, rpcMetrics0.getProxyOpNoNamenodes(),
+        successReadTime - firstLoadTime);
     assertEquals(originalRouter0Failures + 1, rpcMetrics0.getProxyOpNoNamenodes());
 
     /*
