@@ -202,16 +202,8 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - { shard: hdfs-1, modules: "-pl :hadoop-hdfs" }
-          - { shard: hdfs-2, modules: "-pl :hadoop-hdfs" }
-          - { shard: hdfs-3, modules: "-pl :hadoop-hdfs" }
-          - { shard: hdfs-4, modules: "-pl :hadoop-hdfs" }
-          - { shard: mr-jobclient-1, modules: "-pl :hadoop-mapreduce-client-jobclient" }
-          - { shard: mr-jobclient-2, modules: "-pl :hadoop-mapreduce-client-jobclient" }
-          - { shard: yarn-nm, modules: "-pl :hadoop-yarn-server-nodemanager" }
-          - { shard: yarn-rm-misc, modules: "-pl :hadoop-yarn-server-resourcemanager -pl :hadoop-yarn-common -pl :hadoop-yarn-server-common -pl :hadoop-yarn-server-tests -pl :hadoop-yarn-services-core" }
-          - { shard: rbf-yarnclient-router, modules: "-pl :hadoop-hdfs-rbf -pl :hadoop-yarn-client -pl :hadoop-yarn-server-router" }
-          - { shard: tools-misc, modules: "-pl :hadoop-sls -pl :hadoop-yarn-server-timelineservice-documentstore -pl :hadoop-streaming -pl :hadoop-gridmix -pl :hadoop-extras -pl :hadoop-aws -pl :hadoop-mapreduce-client-shuffle -pl :hadoop-mapreduce-client-app -pl :hadoop-common -pl :hadoop-hdfs-httpfs" }
+          - { shard: cs-a, modules: "-pl :hadoop-yarn-server-resourcemanager" }
+          - { shard: cs-b, modules: "-pl :hadoop-yarn-server-resourcemanager" }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6
@@ -232,6 +224,10 @@ jobs:
         env:
           MAVEN_ARGS: >-
             --batch-mode --no-transfer-progress -Pnative -Drequire.test.libhadoop
+            --settings .github/maven/google-mirror-settings.xml
+            -Daether.connector.http.connectionMaxTtl=25
+            -Daether.connector.http.retryHandler.count=5
+            -Daether.connector.http.retryHandler.intervalMax=30000
             -Drequire.fuse -Drequire.openssl -Drequire.snappy -Drequire.valgrind
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
@@ -239,7 +235,7 @@ jobs:
           TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/${{ matrix.shard }}.txt | paste -sd, -)
           echo "Tests: $TESTS"
           mkdir -p diag
-          for r in 1 2 3; do
+          for r in $(seq 1 10); do
             # keep the last round within the job timeout
             if [ "$SECONDS" -gt 12600 ]; then echo "Out of time before round $r"; break; fi
             echo "::group::round $r"
