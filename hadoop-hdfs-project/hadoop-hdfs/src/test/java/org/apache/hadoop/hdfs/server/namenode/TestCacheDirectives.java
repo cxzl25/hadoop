@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.security.PrivilegedExceptionAction;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.Iterator;
@@ -960,6 +961,10 @@ public class TestCacheDirectives {
     LinkedList<Long> bogusBlockIds = new LinkedList<Long> ();
     bogusBlockIds.add(999999L);
     nnRpc.cacheReport(dn0.getDNRegistrationForBP(bpid), bpid, bogusBlockIds);
+    // dn0 does not know about the report above, and a DataNode only sends an
+    // empty cache report when its own cache becomes empty, so clear it here.
+    nnRpc.cacheReport(dn0.getDNRegistrationForBP(bpid), bpid,
+        Collections.emptyList());
 
     Path rootDir = helper.getDefaultWorkingDirectory(dfs);
     // Create the pool
