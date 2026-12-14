@@ -19,7 +19,10 @@
 package org.apache.hadoop.fs.s3a.auth;
 
 import java.io.IOException;
+import java.net.ServerSocket;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +50,44 @@ public class TestIAMInstanceCredentialsProvider extends AbstractHadoopTestBase {
       "IMDS credentials have been disabled by environment variable or system property";
 
   /**
+   * System property read by the AWS SDK to override the EC2 instance
+   * metadata service endpoint: {@value}.
+   */
+  private static final String IMDS_ENDPOINT_PROPERTY = "aws.ec2MetadataServiceEndpoint";
+
+  /**
+   * Value of {@link #IMDS_ENDPOINT_PROPERTY} before the test.
+   */
+  private String originalImdsEndpoint;
+
+  /**
+   * Point the SDK at a local port nothing listens on, so that
+   * instance metadata lookups fail with a connection error wherever
+   * the test runs. Without this, on a cloud VM (EC2 without an IAM role,
+   * or any other cloud whose metadata service also answers on
+   * 169.254.169.254) the lookup gets an HTTP response which is
+   * not an IOException.
+   */
+  @BeforeEach
+  public void setup() throws IOException {
+    originalImdsEndpoint = System.getProperty(IMDS_ENDPOINT_PROPERTY);
+    final int port;
+    try (ServerSocket socket = new ServerSocket(0)) {
+      port = socket.getLocalPort();
+    }
+    System.setProperty(IMDS_ENDPOINT_PROPERTY, "http://127.0.0.1:" + port);
+  }
+
+  @AfterEach
+  public void teardown() {
+    if (originalImdsEndpoint == null) {
+      System.clearProperty(IMDS_ENDPOINT_PROPERTY);
+    } else {
+      System.setProperty(IMDS_ENDPOINT_PROPERTY, originalImdsEndpoint);
+    }
+  }
+
+  /**
    * Test an immediate create/close.
    */
   @Test
@@ -56,16 +97,17 @@ public class TestIAMInstanceCredentialsProvider extends AbstractHadoopTestBase {
 
   /**
    * Test instantiation.
-   * Multiple outcomes depending on host setup.
+   * The instance metadata endpoint is unreachable (see {@link #setup()}),
+   * so the outcome only depends on the container credentials setup.
    * <ol>
-   *   <li> In EC2: credentials resolved.
+   *   <li> In an AWS container: credentials resolved.
    *        Assert the credentials comes with a key.</li>
-   *   <li> Not in EC2: NoAwsCredentialsException wraps network error trying
-   *        to talk to the service.
+   *   <li> Otherwise: NoAwsCredentialsException wraps network error trying
+   *        to talk to the instance metadata service.
    *        Assert wrapped exception is an IOE.</li>
    *   <li> IMDS resolution disabled by env var/sysprop.
    *        NoAwsCredentialsException raised doesn't contain an IOE.
-   *        Require the message to contain the {@link #DISABLED} text.</li>j
+   *        Require the message to contain the {@link #DISABLED} text.</li>
    * </ol>
    */
   @Test
@@ -73,9 +115,8 @@ public class TestIAMInstanceCredentialsProvider extends AbstractHadoopTestBase {
     try (IAMInstanceCredentialsProvider provider = new IAMInstanceCredentialsProvider()) {
       try {
         final AwsCredentials credentials = provider.resolveCredentials();
-        // if we get here this test suite is running in a container/EC2
-        LOG.info("Credentials: retrieved from {}: key={}",
-            provider.isContainerCredentialsProvider() ? "container" : "EC2",
+        // if we get here this test suite is running in an AWS container
+        LOG.info("Credentials: retrieved from container: key={}",
             credentials.accessKeyId());
         assertThat(credentials.accessKeyId())
             .describedAs("Access key from IMDS")
@@ -84,8 +125,8 @@ public class TestIAMInstanceCredentialsProvider extends AbstractHadoopTestBase {
         // and if we get here, so does a second call
         provider.resolveCredentials();
       } catch (NoAwsCredentialsException expected) {
-        // this is expected if the test is not running in a container/EC2
-        LOG.info("Not running in a container/EC2");
+        // this is expected if the test is not running in an AWS container
+        LOG.info("Not running in an AWS container");
         LOG.info("Exception raised", expected);
         // and we expect to have fallen back to InstanceProfileCredentialsProvider
         assertThat(provider.isContainerCredentialsProvider())
