@@ -192,7 +192,7 @@ jobs:
     needs: [ precondition, build-image ]
     container:
       image: ${{ needs.precondition.outputs.build_image_url }}
-      options: --user ${{ needs.build-image.outputs.uid }}
+      options: --init --user ${{ needs.build-image.outputs.uid }}
     # DIAGNOSTIC ONLY: run every class in exclude-tests.txt (except the ones
     # already claimed by other JIRAs) 3 times without surefire reruns, to see
     # which of them are still flaky on GHA runners.
@@ -222,7 +222,7 @@ jobs:
       - name: Test census shard ${{ matrix.shard }}
         shell: bash
         env:
-          DIAG_ROUNDS: 3
+          DIAG_ROUNDS: 10
           MAVEN_ARGS: >-
             --batch-mode --no-transfer-progress -Pnative -Drequire.test.libhadoop
             -Drequire.fuse -Drequire.openssl -Drequire.snappy -Drequire.valgrind
