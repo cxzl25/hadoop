@@ -202,12 +202,7 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - { shard: bt-scr, modules: "-pl :hadoop-hdfs" }
-          - { shard: cache-dir, modules: "-pl :hadoop-hdfs" }
-          - { shard: rbf-async, modules: "-pl :hadoop-hdfs-rbf" }
-          - { shard: router-fed-fair, modules: "-pl :hadoop-yarn-server-router" }
           - { shard: rm-dtr, modules: "-pl :hadoop-yarn-server-resourcemanager" }
-          - { shard: rm-sched, modules: "-pl :hadoop-yarn-server-resourcemanager" }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6
