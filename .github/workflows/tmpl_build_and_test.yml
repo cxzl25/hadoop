@@ -203,7 +203,6 @@ jobs:
       matrix:
         include:
           - { shard: yarn-nm, modules: "-pl :hadoop-yarn-server-nodemanager" }
-          - { shard: yarn-common, modules: "-pl :hadoop-yarn-common" }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6
@@ -224,7 +223,9 @@ jobs:
         env:
           DIAG_ROUNDS: 10
           MAVEN_ARGS: >-
-            --batch-mode --no-transfer-progress -Pnative -Drequire.test.libhadoop
+            --batch-mode --no-transfer-progress --settings .github/maven/google-mirror-settings.xml
+            -Daether.connector.http.retryHandler.count=5 -Daether.connector.http.retryHandler.intervalMax=30000
+            -Pnative -Drequire.test.libhadoop
             -Drequire.fuse -Drequire.openssl -Drequire.snappy -Drequire.valgrind
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
