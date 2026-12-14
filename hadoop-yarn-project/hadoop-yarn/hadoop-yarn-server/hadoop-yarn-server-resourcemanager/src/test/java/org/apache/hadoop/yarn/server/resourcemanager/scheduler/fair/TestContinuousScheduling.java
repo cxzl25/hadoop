@@ -150,6 +150,14 @@ public class TestContinuousScheduling extends FairSchedulerTestBase {
   @Test
   @Timeout(value = 10)
   public void testSortedNodes() throws Exception {
+    // Run the continuous scheduling attempts from the test thread. A new
+    // request only becomes schedulable once the app demand is updated. If the
+    // background thread sees the update in the middle of a pass over the
+    // sorted nodes, after it has visited the less loaded node, it puts the
+    // second container on the node that already has the first one.
+    scheduler.schedulingThread.interrupt();
+    scheduler.schedulingThread.join();
+
     // Add two nodes
     RMNode node1 =
         MockNodes.newNodeInfo(1, Resources.createResource(8 * 1024, 8), 1,
@@ -184,7 +192,8 @@ public class TestContinuousScheduling extends FairSchedulerTestBase {
     ask.add(request);
     scheduler.allocate(appAttemptId, ask, null, new ArrayList<>(), null, null,
         NULL_UPDATE_REQUESTS);
-    triggerSchedulingAttempt();
+    scheduler.update();
+    scheduler.continuousSchedulingAttempt();
 
     FSAppAttempt app = scheduler.getSchedulerApp(appAttemptId);
     checkAppConsumption(app, Resources.createResource(1024, 1));
@@ -196,7 +205,8 @@ public class TestContinuousScheduling extends FairSchedulerTestBase {
     ask.add(request);
     scheduler.allocate(appAttemptId, ask, null, new ArrayList<>(), null, null,
         NULL_UPDATE_REQUESTS);
-    triggerSchedulingAttempt();
+    scheduler.update();
+    scheduler.continuousSchedulingAttempt();
 
     checkAppConsumption(app, Resources.createResource(2048, 2));
 
