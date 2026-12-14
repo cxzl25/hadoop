@@ -1873,7 +1873,7 @@ public class FairScheduler extends
     FSQueue cur = targetQueue;
     while (cur != lowestCommonAncestor) {
       // maxRunningApps
-      if (cur.getNumRunnableApps() == cur.getMaxRunningApps()) {
+      if (cur.getNumRunnableApps() >= cur.getMaxRunningApps()) {
         throw new YarnException("Moving app attempt " + appAttId + " to queue "
             + queueName + " would violate queue maxRunningApps constraints on"
             + " queue " + cur.getQueueName());
@@ -1902,13 +1902,14 @@ public class FairScheduler extends
     // after the check has been performed otherwise it could remove the app
     // from a queue without moving it to a new queue.
     boolean wasRunnable = oldQueue.isRunnableApp(attempt);
-    // if app was not runnable before, it may be runnable now
-    boolean nowRunnable = maxRunningEnforcer.canAppBeRunnable(newQueue,
-        attempt);
-    if (wasRunnable && !nowRunnable) {
-      throw new YarnException("Should have already verified that app "
-          + attempt.getApplicationId() + " would be runnable in new queue");
-    }
+    // A runnable app stays runnable: verifyMoveDoesNotViolateConstraints has
+    // checked maxRunningApps of the queues it is added to, and the move does
+    // not change the number of runnable apps of its user or of the common
+    // ancestors, which already count it. canAppBeRunnable would count the app
+    // itself and wrongly reject it when one of those is at its limit.
+    // If the app was not runnable before, it may be runnable now.
+    boolean nowRunnable = wasRunnable
+        || maxRunningEnforcer.canAppBeRunnable(newQueue, attempt);
 
     // Now it is safe to remove from the queue.
     oldQueue.removeApp(attempt);

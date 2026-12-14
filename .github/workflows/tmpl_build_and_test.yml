@@ -223,6 +223,10 @@ jobs:
         env:
           MAVEN_ARGS: >-
             --batch-mode --no-transfer-progress -Pnative -Drequire.test.libhadoop
+            --settings .github/maven/google-mirror-settings.xml
+            -Daether.connector.http.connectionMaxTtl=25
+            -Daether.connector.http.retryHandler.count=5
+            -Daether.connector.http.retryHandler.intervalMax=30000
             -Drequire.fuse -Drequire.openssl -Drequire.snappy -Drequire.valgrind
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
@@ -283,4 +287,5 @@ jobs:
         with:
           name: census-${{ matrix.shard }}
           path: |
-            diag/round-*/**
+            diag/round-*/*.xml
+            diag/round-*/*.txt
