@@ -249,6 +249,35 @@ public class TestAppRunnability extends FairSchedulerTestBase {
   }
 
   @Test
+  public void testMoveRunnableAppWhenUserAtMaxRunningApps() throws Exception {
+    conf.set(FairSchedulerConfiguration.ALLOCATION_FILE, ALLOC_FILE);
+    AllocationFileWriter.create()
+        .userMaxAppsDefault(1)
+        .writeToFile(ALLOC_FILE);
+    resourceManager.stop();
+    resourceManager = new MockRM(conf);
+    resourceManager.start();
+    scheduler = (FairScheduler) resourceManager.getResourceScheduler();
+
+    QueueManager queueMgr = scheduler.getQueueManager();
+    FSLeafQueue oldQueue = queueMgr.getLeafQueue("queue1", true);
+    FSLeafQueue targetQueue = queueMgr.getLeafQueue("queue2", true);
+
+    ApplicationAttemptId appAttId =
+        createSchedulingRequest(1024, 1, "queue1", "user1", 1);
+    FSAppAttempt app = scheduler.getSchedulerApp(appAttId);
+    assertTrue(oldQueue.isRunnableApp(app));
+
+    // user1 is at its limit, but the move does not add a runnable app for it.
+    scheduler.moveApplication(appAttId.getApplicationId(), "queue2");
+    assertSame(targetQueue, app.getQueue());
+    assertTrue(targetQueue.isRunnableApp(app));
+    assertEquals(0, oldQueue.getNumRunnableApps());
+    assertEquals(1, targetQueue.getNumRunnableApps());
+    assertEquals(1, queueMgr.getRootQueue().getNumRunnableApps());
+  }
+
+  @Test
   public void testMoveNonRunnableApp() throws Exception {
     QueueManager queueMgr = scheduler.getQueueManager();
     FSLeafQueue oldQueue = queueMgr.getLeafQueue("queue1", true);

@@ -227,7 +227,7 @@ jobs:
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
           ROUNDS: 6
-          KEEP_PROCESS_LOGS: 0
+          KEEP_PROCESS_LOGS: 1
         run: |
           TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/${{ matrix.shard }}.txt | paste -sd, -)
           echo "Tests: $TESTS"
