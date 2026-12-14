@@ -895,8 +895,8 @@ public class TestDirectoryScanner {
       scan(totalBlocks + 1, 0, 0, 0, 0, 0);
 
       // Test14: make sure no throttling is happening
-      assertTrue(scanner.timeWaitingMs.get() < 10L, "Throttle appears to be engaged");
-      assertTrue(scanner.timeRunningMs.get() > 0L,
+      assertTrue(timeWaitingMs() < 10L, "Throttle appears to be engaged");
+      assertTrue(scanner.timeRunningNanos.get() > 0L,
           "Report complier threads logged no execution time");
 
       scanner.shutdown();
@@ -953,56 +953,53 @@ public class TestDirectoryScanner {
         numBlocksToCreate -= toCreate;
       }
 
-      float ratio = 0.0f;
+      float[] ratios = {0.0f, 0.0f};
       int retries = maxRetries;
 
-      while ((retries > 0) && ((ratio < 7f) || (ratio > 10f))) {
+      while ((retries > 0) && ((ratios[1] < 7f) || (ratios[0] > 10f))) {
         scanner = new DirectoryScanner(fds, conf);
-        ratio = runThrottleTest(blocks);
+        ratios = runThrottleTest(blocks, 100);
         retries -= 1;
       }
 
       // Waiting should be about 9x running.
-      LOG.info("RATIO: " + ratio);
-      assertTrue(ratio <= 10f, "Throttle is too restrictive");
-      assertTrue(ratio >= 7f, "Throttle is too permissive" + ratio);
+      assertTrue(ratios[0] <= 10f, "Throttle is too restrictive");
+      assertTrue(ratios[1] >= 7f, "Throttle is too permissive");
 
       // Test with a different limit
       conf.setInt(
           DFSConfigKeys.DFS_DATANODE_DIRECTORYSCAN_THROTTLE_LIMIT_MS_PER_SEC_KEY,
           200);
-      ratio = 0.0f;
+      ratios = new float[] {0.0f, 0.0f};
       retries = maxRetries;
 
-      while ((retries > 0) && ((ratio < 2.75f) || (ratio > 4.5f))) {
+      while ((retries > 0) && ((ratios[1] < 2.75f) || (ratios[0] > 4.5f))) {
         scanner = new DirectoryScanner(fds, conf);
-        ratio = runThrottleTest(blocks);
+        ratios = runThrottleTest(blocks, 200);
         retries -= 1;
       }
 
       // Waiting should be about 4x running.
-      LOG.info("RATIO: " + ratio);
-      assertTrue(ratio <= 4.5f, "Throttle is too restrictive");
-      assertTrue(ratio >= 2.75f, "Throttle is too permissive");
+      assertTrue(ratios[0] <= 4.5f, "Throttle is too restrictive");
+      assertTrue(ratios[1] >= 2.75f, "Throttle is too permissive");
 
       // Test with more than 1 thread
       conf.setInt(DFSConfigKeys.DFS_DATANODE_DIRECTORYSCAN_THREADS_KEY, 3);
       conf.setInt(
           DFSConfigKeys.DFS_DATANODE_DIRECTORYSCAN_THROTTLE_LIMIT_MS_PER_SEC_KEY,
           100);
-      ratio = 0.0f;
+      ratios = new float[] {0.0f, 0.0f};
       retries = maxRetries;
 
-      while ((retries > 0) && ((ratio < 7f) || (ratio > 10f))) {
+      while ((retries > 0) && ((ratios[1] < 7f) || (ratios[0] > 10f))) {
         scanner = new DirectoryScanner(fds, conf);
-        ratio = runThrottleTest(blocks);
+        ratios = runThrottleTest(blocks, 100);
         retries -= 1;
       }
 
       // Waiting should be about 9x running.
-      LOG.info("RATIO: " + ratio);
-      assertTrue(ratio <= 10f, "Throttle is too restrictive");
-      assertTrue(ratio >= 7f, "Throttle is too permissive");
+      assertTrue(ratios[0] <= 10f, "Throttle is too restrictive");
+      assertTrue(ratios[1] >= 7f, "Throttle is too permissive");
 
       // Test with no limit
       scanner = new DirectoryScanner(fds, getConfiguration());
@@ -1011,8 +1008,8 @@ public class TestDirectoryScanner {
       scanner.shutdown();
       assertFalse(scanner.getRunStatus());
 
-      assertTrue(scanner.timeWaitingMs.get() < 10L, "Throttle appears to be engaged");
-      assertTrue(scanner.timeRunningMs.get() > 0L,
+      assertTrue(timeWaitingMs() < 10L, "Throttle appears to be engaged");
+      assertTrue(scanner.timeRunningNanos.get() > 0L,
           "Report complier threads logged no execution time");
 
       // Test with a 1ms limit. This also tests whether the scanner can be
@@ -1020,7 +1017,7 @@ public class TestDirectoryScanner {
       conf.setInt(
           DFSConfigKeys.DFS_DATANODE_DIRECTORYSCAN_THROTTLE_LIMIT_MS_PER_SEC_KEY,
           1);
-      ratio = 0.0f;
+      float ratio = 0.0f;
       retries = maxRetries;
       ScheduledExecutorService interruptor =
           Executors.newScheduledThreadPool(maxRetries);
@@ -1057,7 +1054,7 @@ public class TestDirectoryScanner {
           }
 
           ratio =
-              (float) scanner.timeWaitingMs.get() / scanner.timeRunningMs.get();
+              (float) scanner.timeWaitingNanos.get() / scanner.timeRunningNanos.get();
           retries -= 1;
         }
       } finally {
@@ -1067,7 +1064,7 @@ public class TestDirectoryScanner {
       // We just want to test that it waits a lot, but it also runs some
       LOG.info("RATIO: " + ratio);
       assertTrue(ratio > 8, "Throttle is too permissive");
-      assertTrue(scanner.timeRunningMs.get() > 0L,
+      assertTrue(scanner.timeRunningNanos.get() > 0L,
           "Report complier threads logged no execution time");
 
       // Test with a 0 limit, i.e. disabled
@@ -1080,8 +1077,8 @@ public class TestDirectoryScanner {
       scanner.shutdown();
       assertFalse(scanner.getRunStatus());
 
-      assertTrue(scanner.timeWaitingMs.get() < 10L, "Throttle appears to be engaged");
-      assertTrue(scanner.timeRunningMs.get() > 0L,
+      assertTrue(timeWaitingMs() < 10L, "Throttle appears to be engaged");
+      assertTrue(scanner.timeRunningNanos.get() > 0L,
           "Report complier threads logged no execution time");
 
       // Test with a 1000 limit, i.e. disabled
@@ -1094,8 +1091,8 @@ public class TestDirectoryScanner {
       scanner.shutdown();
       assertFalse(scanner.getRunStatus());
 
-      assertTrue(scanner.timeWaitingMs.get() < 10L, "Throttle appears to be engaged");
-      assertTrue(scanner.timeRunningMs.get() > 0L,
+      assertTrue(timeWaitingMs() < 10L, "Throttle appears to be engaged");
+      assertTrue(scanner.timeRunningNanos.get() > 0L,
           "Report complier threads logged no execution time");
 
       // Test that throttle works from regular start
@@ -1110,7 +1107,7 @@ public class TestDirectoryScanner {
 
       int count = 50;
 
-      while ((count > 0) && (scanner.timeWaitingMs.get() < 500L)) {
+      while ((count > 0) && (timeWaitingMs() < 500L)) {
         Thread.sleep(100L);
         count -= 1;
       }
@@ -1123,14 +1120,50 @@ public class TestDirectoryScanner {
     }
   }
 
-  private float runThrottleTest(int blocks)
+  /**
+   * Run one throttled scan and return two waiting/running ratios.
+   *
+   * The first ratio uses the total running time. Apart from oversleeping, it
+   * is never higher than the ratio the throttle aims for, so it is used to
+   * check that the throttle is not too restrictive.
+   *
+   * The second ratio leaves out the last stretch of each report compiler. A
+   * compiler only sleeps once it has run for the limit, so the time it runs
+   * after its last sleep (less than the limit, as recorded by
+   * {@link DirectoryScanner.ReportCompiler#throttle()}) is never followed by
+   * a sleep. When a scan only lasts a few throttle periods, as it does on fast
+   * disks, that stretch alone pulls the first ratio far below the target. It
+   * is left out by subtracting the limit once per volume, which is used to
+   * check that the throttle is not too permissive.
+   */
+  private float[] runThrottleTest(int blocks, long limitMsPerSec)
       throws IOException, InterruptedException, TimeoutException {
     scanner.setRetainDiffs(true);
     scan(blocks, 0, 0, 0, 0, 0);
     scanner.shutdown();
     assertFalse(scanner.getRunStatus());
 
-    return (float) scanner.timeWaitingMs.get() / scanner.timeRunningMs.get();
+    final int numVolumes;
+    try (FsVolumeReferences volumes = fds.getFsVolumeReferences()) {
+      numVolumes = volumes.size();
+    }
+    final long waiting = scanner.timeWaitingNanos.get();
+    final long running = scanner.timeRunningNanos.get();
+    final long unthrottledTail =
+        numVolumes * TimeUnit.MILLISECONDS.toNanos(limitMsPerSec);
+    final float ratio = (float) waiting / running;
+    final float throttledRatio =
+        (float) waiting / Math.max(running - unthrottledTail, 1L);
+    LOG.info("Throttle limit {}ms/s: waited {}ms, ran {}ms over {} volumes, "
+            + "RATIO: {}, excluding the last stretch of each volume: {}",
+        limitMsPerSec, TimeUnit.NANOSECONDS.toMillis(waiting),
+        TimeUnit.NANOSECONDS.toMillis(running), numVolumes, ratio,
+        throttledRatio);
+    return new float[] {ratio, throttledRatio};
+  }
+
+  private long timeWaitingMs() {
+    return TimeUnit.NANOSECONDS.toMillis(scanner.timeWaitingNanos.get());
   }
 
   private void verifyAddition(long blockId, long genStamp, long size) {

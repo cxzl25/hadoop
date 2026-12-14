@@ -202,16 +202,9 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - { shard: hdfs-1, modules: "-pl :hadoop-hdfs" }
-          - { shard: hdfs-2, modules: "-pl :hadoop-hdfs" }
-          - { shard: hdfs-3, modules: "-pl :hadoop-hdfs" }
-          - { shard: hdfs-4, modules: "-pl :hadoop-hdfs" }
-          - { shard: mr-jobclient-1, modules: "-pl :hadoop-mapreduce-client-jobclient" }
-          - { shard: mr-jobclient-2, modules: "-pl :hadoop-mapreduce-client-jobclient" }
-          - { shard: yarn-nm, modules: "-pl :hadoop-yarn-server-nodemanager" }
-          - { shard: yarn-rm-misc, modules: "-pl :hadoop-yarn-server-resourcemanager -pl :hadoop-yarn-common -pl :hadoop-yarn-server-common -pl :hadoop-yarn-server-tests -pl :hadoop-yarn-services-core" }
-          - { shard: rbf-yarnclient-router, modules: "-pl :hadoop-hdfs-rbf -pl :hadoop-yarn-client -pl :hadoop-yarn-server-router" }
-          - { shard: tools-misc, modules: "-pl :hadoop-sls -pl :hadoop-yarn-server-timelineservice-documentstore -pl :hadoop-streaming -pl :hadoop-gridmix -pl :hadoop-extras -pl :hadoop-aws -pl :hadoop-mapreduce-client-shuffle -pl :hadoop-mapreduce-client-app -pl :hadoop-common -pl :hadoop-hdfs-httpfs" }
+          - { shard: dirscanner-a, modules: "-pl :hadoop-hdfs" }
+          - { shard: dirscanner-b, modules: "-pl :hadoop-hdfs" }
+          - { shard: dirscanner-c, modules: "-pl :hadoop-hdfs" }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6
@@ -236,10 +229,10 @@ jobs:
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
         run: |
-          TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/${{ matrix.shard }}.txt | paste -sd, -)
+          TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/dirscanner.txt | paste -sd, -)
           echo "Tests: $TESTS"
           mkdir -p diag
-          for r in 1 2 3; do
+          for r in 1 2 3 4 5; do
             # keep the last round within the job timeout
             if [ "$SECONDS" -gt 12600 ]; then echo "Out of time before round $r"; break; fi
             echo "::group::round $r"
@@ -255,7 +248,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          python3 - .github/gha-tests/census/${{ matrix.shard }}.txt <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 - .github/gha-tests/census/dirscanner.txt <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import glob, sys, xml.etree.ElementTree as ET
           from collections import defaultdict
           expected = [l.strip()[3:-5].replace('/', '.') for l in open(sys.argv[1]) if l.strip()]

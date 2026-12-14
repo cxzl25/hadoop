@@ -79,18 +79,18 @@ public class DirectoryScanner implements Runnable {
   private boolean retainDiffs = false;
 
   /**
-   * Total combined wall clock time (in milliseconds) spent by the report
+   * Total combined wall clock time (in nanoseconds) spent by the report
    * compiler threads executing. Used for testing purposes.
    */
   @VisibleForTesting
-  final AtomicLong timeRunningMs = new AtomicLong(0L);
+  final AtomicLong timeRunningNanos = new AtomicLong(0L);
 
   /**
-   * Total combined wall clock time (in milliseconds) spent by the report
+   * Total combined wall clock time (in nanoseconds) spent by the report
    * compiler threads blocked by the throttle. Used for testing purposes.
    */
   @VisibleForTesting
-  final AtomicLong timeWaitingMs = new AtomicLong(0L);
+  final AtomicLong timeWaitingNanos = new AtomicLong(0L);
 
   /**
    * The complete list of block differences indexed by block pool ID.
@@ -785,7 +785,10 @@ public class DirectoryScanner implements Runnable {
      * Helper method to measure time running.
      */
     private void accumulateTimeRunning() {
-      timeRunningMs.getAndAdd(perfTimer.now(TimeUnit.MILLISECONDS));
+      // Accumulate in nanoseconds: throttle() runs once per directory and
+      // most intervals are shorter than 1ms, so truncating each one to
+      // milliseconds would drop almost all of the time.
+      timeRunningNanos.getAndAdd(perfTimer.now(TimeUnit.NANOSECONDS));
       perfTimer.reset().start();
     }
 
@@ -793,7 +796,7 @@ public class DirectoryScanner implements Runnable {
      * Helper method to measure time waiting.
      */
     private void accumulateTimeWaiting() {
-      timeWaitingMs.getAndAdd(perfTimer.now(TimeUnit.MILLISECONDS));
+      timeWaitingNanos.getAndAdd(perfTimer.now(TimeUnit.NANOSECONDS));
       perfTimer.reset().start();
     }
   }
