@@ -204,6 +204,7 @@ jobs:
         include:
           - { shard: fi-a, modules: "-pl :hadoop-yarn-server-nodemanager" }
           - { shard: fi-b, modules: "-pl :hadoop-yarn-server-nodemanager" }
+          - { shard: fi-c, modules: "-pl :hadoop-yarn-server-nodemanager" }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6

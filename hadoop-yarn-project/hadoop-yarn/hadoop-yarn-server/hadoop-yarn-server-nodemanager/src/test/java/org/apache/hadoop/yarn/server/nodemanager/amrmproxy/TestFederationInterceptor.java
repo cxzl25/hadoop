@@ -33,6 +33,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 import org.apache.hadoop.registry.client.api.RegistryOperations;
@@ -1215,6 +1216,13 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       finishReq.setDiagnostics("");
       finishReq.setTrackingUrl("");
       finishReq.setFinalApplicationStatus(FinalApplicationStatus.FAILED);
+
+      // Wait for the async UAM registration and heartbeats, which write the UAM
+      // token to the registry, so that none of them lands after the cleanup below
+      for (Future<?> future : interceptor.getUamRegisterFutures().values()) {
+        future.get();
+      }
+      interceptor.drainAllAsyncQueue(true);
 
       // Check Registry Applications
       // At this time, the Application should not be cleaned up because the state is not SUCCESS.
