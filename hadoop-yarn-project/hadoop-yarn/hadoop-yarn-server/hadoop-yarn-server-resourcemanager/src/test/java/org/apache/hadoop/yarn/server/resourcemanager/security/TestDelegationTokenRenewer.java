@@ -1282,7 +1282,11 @@ public class TestDelegationTokenRenewer {
         new MockNM("127.0.0.1:1234", 15120, rm2.getResourceTrackerService());
     nm1.registerNode();
 
-    GenericTestUtils.waitFor(() -> secondRenewInvoked.get(), 100, 10000);
+    // The new token is renewed before it is added to the system credentials
+    // that the RM sends to NMs, so wait for the latter.
+    GenericTestUtils.waitFor(() -> rm2.getRMContext()
+        .getSystemCredentialsForApps().containsKey(app.getApplicationId()),
+        100, 10000);
 
     NodeHeartbeatResponse response = nm1.nodeHeartbeat(true);
 
