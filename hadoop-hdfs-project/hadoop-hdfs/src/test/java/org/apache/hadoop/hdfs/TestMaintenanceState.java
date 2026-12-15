@@ -1167,9 +1167,6 @@ public class TestMaintenanceState extends AdminStatesBaseTest {
 
     final Path file = new Path("/testReportMaintenanceNodes.dat");
     writeFile(fileSys, file, numNodes, 1);
-    // close() returns once minReplication is met; wait for all replicas.
-    DFSTestUtil.waitForReplication((DistributedFileSystem) fileSys, file,
-        (short) numNodes, 10000);
 
     DatanodeInfo[] nodes = getFirstBlockReplicasDatanodeInfos(fileSys, file);
     // Request maintenance for DataNodes1. The DataNode1 will not transition
