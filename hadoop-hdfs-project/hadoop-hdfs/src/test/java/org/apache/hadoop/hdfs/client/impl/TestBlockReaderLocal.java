@@ -883,6 +883,9 @@ public class TestBlockReaderLocal {
         // Decoding time is measured in milliseconds, and a fast decoder (e.g.
         // native ISA-L) can finish within 1 ms, so it may be recorded as 0.
         assertTrue(stats.getTotalEcDecodingTimeMillis() >= 0);
+        System.out.println("DIAG-EC isalLoaded="
+            + org.apache.hadoop.io.erasurecode.ErasureCodeNative.isNativeCodeLoaded()
+            + " decodeMs=" + stats.getTotalEcDecodingTimeMillis());
       }
     }
   }
