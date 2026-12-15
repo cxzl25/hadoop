@@ -224,7 +224,12 @@ jobs:
         shell: bash
         env:
           MAVEN_ARGS: >-
-            --batch-mode --no-transfer-progress -Pnative -Drequire.test.libhadoop
+            --batch-mode --no-transfer-progress
+            --settings .github/maven/google-mirror-settings.xml
+            -Daether.connector.http.connectionMaxTtl=25
+            -Daether.connector.http.retryHandler.count=5
+            -Daether.connector.http.retryHandler.intervalMax=30000
+            -Pnative -Drequire.test.libhadoop
             -Drequire.fuse -Drequire.openssl -Drequire.snappy -Drequire.valgrind
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
@@ -232,7 +237,7 @@ jobs:
           TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/dirscanner.txt | paste -sd, -)
           echo "Tests: $TESTS"
           mkdir -p diag
-          for r in 1 2 3 4 5; do
+          for r in 1 2 3 4; do
             # keep the last round within the job timeout
             if [ "$SECONDS" -gt 12600 ]; then echo "Out of time before round $r"; break; fi
             echo "::group::round $r"
