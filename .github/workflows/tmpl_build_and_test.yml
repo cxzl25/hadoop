@@ -240,12 +240,12 @@ jobs:
       # never reaps orphaned processes. Tests that kill process trees would then see
       # the killed processes as zombies that are still "alive".
       options: --init --user ${{ needs.precondition.outputs.uid }}
-    # DIAGNOSTIC ONLY: TestNodeManagerResync, 3 shards x 5 rounds, no surefire reruns.
+    # DIAGNOSTIC ONLY: TestNodeManagerResync UNFIXED baseline, 1 shard x 3 rounds, no surefire reruns.
     timeout-minutes: 200
     strategy:
       fail-fast: false
       matrix:
-        shard: [ nmr-1, nmr-2, nmr-3 ]
+        shard: [ nmr-base ]
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6
@@ -294,7 +294,7 @@ jobs:
           TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/nmresync.txt | paste -sd, -)
           echo "Tests: $TESTS"
           mkdir -p diag
-          for r in 1 2 3 4 5; do
+          for r in 1 2 3; do
             echo "::group::round $r"
             ./mvnw $MAVEN_ARGS -pl :hadoop-yarn-server-nodemanager test -Dtest="$TESTS" > diag/round-$r.log 2>&1 || true
             grep -E "Tests run:|FAIL|ERROR\]|BUILD" diag/round-$r.log | tail -50 || true

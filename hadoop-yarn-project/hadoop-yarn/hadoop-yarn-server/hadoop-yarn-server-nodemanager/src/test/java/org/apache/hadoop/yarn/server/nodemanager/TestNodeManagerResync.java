@@ -350,19 +350,9 @@ public class TestNodeManagerResync {
                 return super.registerNodeManager(request);
               }
 
-              private int heartbeatCount = 0;
-
               @Override
               public NodeHeartbeatResponse nodeHeartbeat(
-                  NodeHeartbeatRequest request)
-                  throws YarnException, IOException {
-                if (heartbeatCount++ > 0) {
-                  // Heartbeats after the re-registration do not report the
-                  // completed container again, since it was already tracked
-                  // as recently stopped. Reply normally so that the NM does
-                  // not resync again.
-                  return super.nodeHeartbeat(request);
-                }
+                  NodeHeartbeatRequest request) {
                 // first heartBeat contains the completed container info
                 List<ContainerStatus> statuses =
                     request.getNodeStatus().getContainersStatuses();
@@ -375,7 +365,7 @@ public class TestNodeManagerResync {
                   assertionFailedInThread.set(true);
                 }
 
-                // notify RESYNC on the first heartbeat only.
+                // notify RESYNC on first heartbeat.
                 return YarnServerBuilderUtils.newNodeHeartbeatResponse(1,
                   NodeAction.RESYNC, null, null, null, null, 1000L);
               }
