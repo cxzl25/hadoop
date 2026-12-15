@@ -1,0 +1,3 @@
+**/org/apache/hadoop/hdfs/TestMaintenanceState.java
+**/org/apache/hadoop/hdfs/server/namenode/web/resources/TestWebHdfsDataLocality.java
+**/org/apache/hadoop/hdfs/server/balancer/TestBalancer.java
