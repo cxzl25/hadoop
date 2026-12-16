@@ -3482,6 +3482,24 @@ public class BlockManager implements BlockStatsMXBean {
       return storedBlock;
     }
 
+    // DIAGNOSTIC PROTOTYPE: a storage can be recorded with only one internal
+    // block of a striped group. A different internal block of the same group
+    // on that storage cannot be recorded; invalidate it instead of silently
+    // keeping an untracked replica on the DataNode.
+    if (storedBlock.isStriped() && reportedState == ReplicaState.FINALIZED) {
+      int recorded = ((BlockInfoStriped) storedBlock)
+          .getStorageBlockIndex(storageInfo);
+      int reported = BlockIdManager.getBlockIndex(block);
+      if (recorded >= 0 && recorded != reported) {
+        blockLog.info("BLOCK* processReportedBlock: {} on {} is internal block"
+            + " {} of {}, but the storage is recorded with internal block {};"
+            + " invalidating the reported replica", block, dn, reported,
+            storedBlock, recorded);
+        toInvalidate.add(new Block(block));
+        return storedBlock;
+      }
+    }
+
     BlockToMarkCorrupt c = checkReplicaCorrupt(
         block, reportedState, storedBlock, ucState, dn);
     if (c != null) {
@@ -4457,7 +4475,21 @@ public class BlockManager implements BlockStatsMXBean {
           QUEUE_REASON_FUTURE_GENSTAMP);
       return;
     }
-    removeStoredBlock(getStoredBlock(block), node);
+    BlockInfo storedBlock = getStoredBlock(block);
+    // DIAGNOSTIC PROTOTYPE: only remove the storage from a striped group if
+    // the deleted replica is the internal block recorded for that storage.
+    if (storedBlock != null && storedBlock.isStriped()) {
+      int recorded = ((BlockInfoStriped) storedBlock)
+          .getStorageBlockIndex(storageInfo);
+      int deleted = BlockIdManager.getBlockIndex(block);
+      if (recorded >= 0 && recorded != deleted) {
+        blockLog.info("BLOCK* removeStoredBlock: ignoring deletion of {} on {}:"
+            + " the storage is recorded with internal block {} of {}",
+            block, node, recorded, storedBlock);
+        return;
+      }
+    }
+    removeStoredBlock(storedBlock, node);
   }
 
   /**
