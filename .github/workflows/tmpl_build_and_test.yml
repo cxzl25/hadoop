@@ -246,10 +246,7 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - { shard: yarn-client, rounds: 12, modules: "-pl :hadoop-yarn-client" }
-          - { shard: yarn-nm, rounds: 30, modules: "-pl :hadoop-yarn-server-nodemanager" }
-          - { shard: yarn-rm, rounds: 40, modules: "-pl :hadoop-yarn-server-resourcemanager" }
-          - { shard: yarn-common, rounds: 60, modules: "-pl :hadoop-yarn-server-common" }
+          - { shard: yarn-client, rounds: 20, modules: "-pl :hadoop-yarn-client" }
     steps:
       - name: Checkout Hadoop repository
         uses: actions/checkout@v6

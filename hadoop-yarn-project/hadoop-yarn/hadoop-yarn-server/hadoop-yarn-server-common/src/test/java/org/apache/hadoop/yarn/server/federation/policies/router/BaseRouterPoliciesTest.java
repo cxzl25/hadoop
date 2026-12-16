@@ -200,18 +200,6 @@ public abstract class BaseRouterPoliciesTest
     assertEquals(chosen, chosen2);
   }
 
-  /**
-   * Returns the active sub-clusters the policy under test can route an
-   * application to once its reservation is placed there.
-   *
-   * @param activeSubClusters the active sub-clusters.
-   * @return the sub-clusters that can be chosen as reservation home.
-   */
-  protected List<SubClusterId> getRoutableSubClusters(
-      Map<SubClusterId, SubClusterInfo> activeSubClusters) {
-    return new ArrayList<>(activeSubClusters.keySet());
-  }
-
   @Test
   public void testUpdateReservation() throws YarnException {
     long now = Time.now();
@@ -234,7 +222,7 @@ public abstract class BaseRouterPoliciesTest
     Map<SubClusterId, SubClusterInfo> activeSubClusters = getActiveSubclusters();
 
     // Update ReservationHomeSubCluster
-    List<SubClusterId> subClusterIds = getRoutableSubClusters(activeSubClusters);
+    List<SubClusterId> subClusterIds = new ArrayList<>(activeSubClusters.keySet());
     SubClusterId chosen2 = subClusterIds.get(this.getRand().nextInt(subClusterIds.size()));
     ReservationHomeSubCluster subCluster2 =
         ReservationHomeSubCluster.newInstance(resReq.getReservationId(), chosen2);
