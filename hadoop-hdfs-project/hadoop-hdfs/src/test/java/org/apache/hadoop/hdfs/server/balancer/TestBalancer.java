@@ -1836,8 +1836,11 @@ public class TestBalancer {
     Configuration conf = new Configuration();
     initConfWithStripe(conf);
     NameNodeConnector.setWrite2IdFile(true);
-    doTestBalancerWithStripedFile(conf);
-    NameNodeConnector.setWrite2IdFile(false);
+    try {
+      doTestBalancerWithStripedFile(conf);
+    } finally {
+      NameNodeConnector.setWrite2IdFile(false);
+    }
   }
 
   private void doTestBalancerWithStripedFile(Configuration conf) throws Exception {
@@ -1872,8 +1875,11 @@ public class TestBalancer {
       // fill up the cluster with 30% data. It'll be 45% full plus parity.
       long fileLen = totalCapacity * 3 / 10;
       long totalUsedSpace = fileLen * (dataBlocks + parityBlocks) / dataBlocks;
-      FileSystem fs = cluster.getFileSystem(0);
+      DistributedFileSystem fs = cluster.getFileSystem(0);
       DFSTestUtil.createFile(fs, filePath, fileLen, (short) 3, r.nextLong());
+      // close() returns once minReplication is met; wait for all internal
+      // blocks to be reported.
+      StripedFileTestUtil.waitBlockGroupsReported(fs, fileName);
 
       // verify locations of striped blocks
       LocatedBlocks locatedBlocks = client.getBlockLocations(fileName, 0, fileLen);
@@ -1913,8 +1919,11 @@ public class TestBalancer {
     Configuration conf = new Configuration();
     initConfWithStripe(conf);
     NameNodeConnector.setWrite2IdFile(true);
-    doTestBalancerWithExcludeListWithStripedFile(conf);
-    NameNodeConnector.setWrite2IdFile(false);
+    try {
+      doTestBalancerWithExcludeListWithStripedFile(conf);
+    } finally {
+      NameNodeConnector.setWrite2IdFile(false);
+    }
   }
 
   private void doTestBalancerWithExcludeListWithStripedFile(Configuration conf) throws Exception {
@@ -1947,8 +1956,11 @@ public class TestBalancer {
       // fill up the cluster with 30% data. It'll be 45% full plus parity.
       long fileLen = totalCapacity * 3 / 10;
       long totalUsedSpace = fileLen * (dataBlocks + parityBlocks) / dataBlocks;
-      FileSystem fs = cluster.getFileSystem(0);
+      DistributedFileSystem fs = cluster.getFileSystem(0);
       DFSTestUtil.createFile(fs, filePath, fileLen, (short) 3, r.nextLong());
+      // close() returns once minReplication is met; wait for all internal
+      // blocks to be reported.
+      StripedFileTestUtil.waitBlockGroupsReported(fs, fileName);
 
       // verify locations of striped blocks
       LocatedBlocks locatedBlocks = client.getBlockLocations(fileName, 0, fileLen);
