@@ -1,0 +1,2 @@
+**/org/apache/hadoop/yarn/server/nodemanager/TestNodeStatusUpdater.java
+**/org/apache/hadoop/yarn/server/nodemanager/TestNodeManagerResync.java
