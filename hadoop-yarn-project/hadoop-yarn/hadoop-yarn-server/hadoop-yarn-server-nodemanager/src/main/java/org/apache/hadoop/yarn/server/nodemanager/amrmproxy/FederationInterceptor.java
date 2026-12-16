@@ -250,16 +250,6 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
 
   private FederationRegistryClient registryClient;
 
-  /**
-   * Guards persisting UAM tokens (registry or NMSS) against their removal, so
-   * that an async token write from a heartbeat callback or a UAM registration
-   * thread cannot re-create an entry after the application is removed from
-   * the registry, or after the UAM is unregistered and its NMSS entry removed.
-   */
-  private final Object uamTokenLock = new Object();
-  private boolean removedFromRegistry;
-  private final Set<String> unregisteredUAMs = new HashSet<>();
-
   // the maximum wait time for the first async heart beat response
   private long heartbeatMaxWaitTimeMs;
 
@@ -858,11 +848,8 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
       if (response != null && response.getIsUnregistered()) {
         secondaryRelayers.remove(subClusterId);
         if (getNMStateStore() != null) {
-          synchronized (this.uamTokenLock) {
-            this.unregisteredUAMs.add(subClusterId);
-            getNMStateStore().removeAMRMProxyAppContextEntry(attemptId,
-                NMSS_SECONDARY_SC_PREFIX + subClusterId);
-          }
+          getNMStateStore().removeAMRMProxyAppContextEntry(attemptId,
+              NMSS_SECONDARY_SC_PREFIX + subClusterId);
         }
       } else {
         // response is null or response.getIsUnregistered() == false
@@ -943,38 +930,8 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
     if (this.registryClient != null && this.attemptId != null) {
       ApplicationId applicationId = this.attemptId.getApplicationId();
       if (applicationId != null) {
-        synchronized (this.uamTokenLock) {
-          this.removedFromRegistry = true;
-          this.registryClient.removeAppFromRegistry(applicationId);
-        }
+        this.registryClient.removeAppFromRegistry(applicationId);
       }
-    }
-  }
-
-  private boolean writeAMRMTokenToRegistry(ApplicationId applicationId,
-      String subClusterId, Token<AMRMTokenIdentifier> token) {
-    synchronized (this.uamTokenLock) {
-      if (this.removedFromRegistry) {
-        LOG.info("Application {} is already removed from registry, skip writing"
-            + " amrmToken for {}.", applicationId, subClusterId);
-        return false;
-      }
-      return this.registryClient.writeAMRMTokenForUAM(applicationId,
-          subClusterId, token);
-    }
-  }
-
-  private void storeAMRMTokenInNMSS(String subClusterId,
-      Token<AMRMTokenIdentifier> token) throws IOException {
-    synchronized (this.uamTokenLock) {
-      if (this.unregisteredUAMs.contains(subClusterId)) {
-        LOG.info("UAM {} of {} is already unregistered, skip storing amrmToken"
-            + " in NMSS.", subClusterId, this.attemptId);
-        return;
-      }
-      getNMStateStore().storeAMRMProxyAppContextEntry(this.attemptId,
-          NMSS_SECONDARY_SC_PREFIX + subClusterId,
-          token.encodeToUrlString().getBytes(StandardCharsets.UTF_8));
     }
   }
 
@@ -1384,9 +1341,11 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
         // Save the UAM token in registry or NMSS
         try {
           if (registryClient != null) {
-            writeAMRMTokenToRegistry(applicationId, subClusterId, token);
+            registryClient.writeAMRMTokenForUAM(applicationId, subClusterId, token);
           } else if (getNMStateStore() != null) {
-            storeAMRMTokenInNMSS(subClusterId, token);
+            getNMStateStore().storeAMRMProxyAppContextEntry(attemptId,
+                NMSS_SECONDARY_SC_PREFIX + subClusterId,
+                token.encodeToUrlString().getBytes(StandardCharsets.UTF_8));
           }
         } catch (Throwable e) {
           LOG.error("Failed to persist UAM token from {} Application {}",
@@ -1912,7 +1871,7 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
 
         // Update the token in registry or NMSS
         if (registryClient != null) {
-          if (writeAMRMTokenToRegistry(attemptId.getApplicationId(),
+          if (registryClient.writeAMRMTokenForUAM(attemptId.getApplicationId(),
               subClusterId.getId(), newToken)) {
             try {
               AMRMTokenIdentifier identifier = new AMRMTokenIdentifier();
@@ -1926,7 +1885,9 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
           }
         } else if (getNMStateStore() != null) {
           try {
-            storeAMRMTokenInNMSS(subClusterId.getId(), newToken);
+            getNMStateStore().storeAMRMProxyAppContextEntry(attemptId,
+                NMSS_SECONDARY_SC_PREFIX + subClusterId.getId(),
+                newToken.encodeToUrlString().getBytes(StandardCharsets.UTF_8));
           } catch (IOException e) {
             LOG.error("Error storing UAM token as AMRMProxy "
                 + "context entry in NMSS for {}.", attemptId, e);

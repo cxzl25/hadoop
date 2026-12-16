@@ -208,6 +208,18 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
         .newInstance(subClusterId, SubClusterState.SC_UNREGISTERED));
   }
 
+  /**
+   * Wait for the async UAM registrations and heartbeats, whose callbacks write
+   * the UAM token to the registry or NMSS, so that none of these writes lands
+   * after the application is finished and its entries are cleaned up.
+   */
+  private void waitForAsyncTokenWrites() throws Exception {
+    for (Future<?> future : interceptor.getUamRegisterFutures().values()) {
+      future.get();
+    }
+    interceptor.drainAllAsyncQueue(true);
+  }
+
   private List<Container> getContainersAndAssert(int numberOfResourceRequests,
       int numberOfAllocationExcepted) throws Exception {
     AllocateRequest allocateRequest = Records.newRecord(AllocateRequest.class);
@@ -616,6 +628,9 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
 
       // Release all containers
       releaseContainersAndAssert(containers);
+
+      // Wait for async token writes to finish before the cleanup is checked
+      waitForAsyncTokenWrites();
 
       // Finish the application
       FinishApplicationMasterRequest finishReq =
@@ -1152,6 +1167,9 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       assertEquals(1, interceptor.getUnmanagedAMPoolSize());
       assertEquals(numberOfContainers, containers.size());
 
+      // Wait for async token writes to finish before the cleanup is checked
+      waitForAsyncTokenWrites();
+
       // Finish the application
       FinishApplicationMasterRequest finishReq =
           Records.newRecord(FinishApplicationMasterRequest.class);
@@ -1217,12 +1235,8 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       finishReq.setTrackingUrl("");
       finishReq.setFinalApplicationStatus(FinalApplicationStatus.FAILED);
 
-      // Wait for the async UAM registration and heartbeats, which write the UAM
-      // token to the registry, so that none of them lands after the cleanup below
-      for (Future<?> future : interceptor.getUamRegisterFutures().values()) {
-        future.get();
-      }
-      interceptor.drainAllAsyncQueue(true);
+      // Wait for async token writes to finish before the cleanup is checked
+      waitForAsyncTokenWrites();
 
       // Check Registry Applications
       // At this time, the Application should not be cleaned up because the state is not SUCCESS.
