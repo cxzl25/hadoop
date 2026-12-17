@@ -41,7 +41,6 @@ import static org.apache.hadoop.hdfs.DFSConfigKeys.DFS_WEB_AUTHENTICATION_KERBER
 
 import java.lang.reflect.Field;
 import org.apache.hadoop.hdfs.protocol.ErasureCodingPolicy;
-import org.apache.hadoop.hdfs.server.blockmanagement.BlockManager;
 import org.apache.hadoop.hdfs.server.blockmanagement.BlockPlacementPolicyWithNodeGroup;
 import org.apache.hadoop.net.NetworkTopologyWithNodeGroup;
 import org.junit.jupiter.api.AfterAll;
@@ -2006,19 +2005,15 @@ public class TestBalancer {
 
       // The balancer does not see the internal blocks on the excluded
       // datanode, so a move can leave a block group on fewer racks. The
-      // NameNode would then reconstruct internal blocks to fix the placement
-      // while the balancer moves them. Stop NameNode reconstruction while the
-      // balancer runs.
-      BlockManager bm = cluster.getNamesystem().getBlockManager();
-      int maxReplicationStreams = bm.getMaxReplicationStreams();
-      bm.setMaxReplicationStreams(0, false);
-      try {
-        // start balancer and check the failed num of moving task
-        runBalancer(conf, totalUsedSpace, 0, totalCapacity, pBuilder.build(),
-            excludedList.size(), false);
-      } finally {
-        bm.setMaxReplicationStreams(maxReplicationStreams);
-      }
+      // NameNode would then reconstruct internal blocks to fix the placement,
+      // changing the block counts and locations checked below. Stop NameNode
+      // reconstruction for the rest of the test.
+      cluster.getNamesystem().getBlockManager()
+          .setMaxReplicationStreams(0, false);
+
+      // start balancer and check the failed num of moving task
+      runBalancer(conf, totalUsedSpace, 0, totalCapacity, pBuilder.build(),
+          excludedList.size(), false);
 
       // check total blocks, max wait time 60s
       final long blocksBeforeBalancer = totalBlocks;
