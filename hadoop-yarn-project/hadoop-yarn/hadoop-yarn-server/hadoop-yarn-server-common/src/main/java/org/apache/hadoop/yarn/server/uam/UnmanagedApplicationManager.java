@@ -108,7 +108,7 @@ public class UnmanagedApplicationManager {
    * connection/failover issue and not finished yet). Set the flag before
    * calling the blocking call to RM.
    */
-  private volatile boolean connectionInitiated;
+  private boolean connectionInitiated;
 
   /**
    * Constructor.
@@ -160,16 +160,6 @@ public class UnmanagedApplicationManager {
       Configuration config, ApplicationId appId,
       AMRMClientRelayer relayer) {
     return new AMHeartbeatRequestHandler(config, appId, relayer);
-  }
-
-  /**
-   * Mark that launchUAM/reAttachUAM is about to be called. Called by
-   * {@link UnmanagedAMPoolManager} before the UAM is visible in its map, so
-   * that an allocateAsync call racing with the launch queues the request
-   * instead of failing.
-   */
-  void setConnectionInitiated() {
-    this.connectionInitiated = true;
   }
 
   /**

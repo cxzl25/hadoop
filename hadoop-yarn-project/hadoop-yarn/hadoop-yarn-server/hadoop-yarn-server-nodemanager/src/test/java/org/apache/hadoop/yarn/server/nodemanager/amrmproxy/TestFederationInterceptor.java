@@ -215,10 +215,17 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
    * after the application is finished and its entries are cleaned up.
    */
   private void waitForAsyncTokenWrites() throws Exception {
+    waitForUAMRegistrations();
+    interceptor.drainAllAsyncQueue(true);
+  }
+
+  /**
+   * Wait for the async UAM registrations started by the previous allocate.
+   */
+  private void waitForUAMRegistrations() throws Exception {
     for (Future<?> future : interceptor.getUamRegisterFutures().values()) {
       future.get();
     }
-    interceptor.drainAllAsyncQueue(true);
   }
 
   /**
@@ -248,6 +255,10 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
     assertNotNull(allocateResponse, "allocate() returned null response");
     checkAMRMToken(allocateResponse.getAMRMToken());
     lastResponseId = allocateResponse.getResponseId();
+
+    // The first allocate launches UAMs in new sub-clusters asynchronously.
+    // Wait for them, so that the heartbeats below do not race with the launch
+    waitForUAMRegistrations();
 
     containers.addAll(allocateResponse.getAllocatedContainers());
     LOG.info("Number of allocated containers in the original request: "

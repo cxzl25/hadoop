@@ -204,10 +204,7 @@ public class UnmanagedAMPoolManager extends AbstractService {
         rmName, originalAppSubmissionContext);
 
     // Put the UAM into map first before initializing it to avoid additional UAM
-    // for the same uamId being created concurrently. Mark the connection as
-    // initiated first, so that allocateAsync called by others before the
-    // launch finishes is queued rather than rejected.
-    uam.setConnectionInitiated();
+    // for the same uamId being created concurrently
     this.unmanagedAppMasterMap.put(uamId, uam);
 
     Token<AMRMTokenIdentifier> amrmToken;
@@ -252,10 +249,7 @@ public class UnmanagedAMPoolManager extends AbstractService {
     UnmanagedApplicationManager uam = createUAM(conf, appId, queueName,
         submitter, appNameSuffix, true, rmName, originalAppSubmissionContext);
     // Put the UAM into map first before initializing it to avoid additional UAM
-    // for the same uamId being created concurrently. Mark the connection as
-    // initiated first, so that allocateAsync called by others before the
-    // launch finishes is queued rather than rejected.
-    uam.setConnectionInitiated();
+    // for the same uamId being created concurrently
     this.unmanagedAppMasterMap.put(uamId, uam);
 
     try {
