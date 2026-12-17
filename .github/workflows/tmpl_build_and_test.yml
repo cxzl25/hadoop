@@ -240,7 +240,7 @@ jobs:
       # never reaps orphaned processes. Tests that kill process trees would then see
       # the killed processes as zombies that are still "alive".
       options: --init --user ${{ needs.precondition.outputs.uid }}
-    # DIAGNOSTIC ONLY: TestBalancer with replica-report/write2IdFile patch, 6 shards x 4 rounds, no surefire reruns.
+    # DIAGNOSTIC ONLY: TestBalancer test-only fix (existing racks + rack0 exclude), full class, 6 shards x 4 rounds, no surefire reruns.
     timeout-minutes: 200
     strategy:
       fail-fast: false

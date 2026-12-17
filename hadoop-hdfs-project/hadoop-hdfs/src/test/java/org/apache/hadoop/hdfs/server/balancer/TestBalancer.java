@@ -1885,10 +1885,11 @@ public class TestBalancer {
       LocatedBlocks locatedBlocks = client.getBlockLocations(fileName, 0, fileLen);
       StripedFileTestUtil.verifyLocatedStripedBlocks(locatedBlocks, groupSize);
 
-      // add datanodes in new rack
-      String newRack = "/rack" + (++numOfRacks);
+      // Add datanodes in existing racks. A new rack would make every block
+      // group mis-placed, and the NameNode would then reconstruct internal
+      // blocks on the new rack while the balancer moves them.
       cluster.startDataNodes(conf, 2, true, null,
-          new String[]{newRack, newRack}, null,
+          new String[]{"/rack0", "/rack1"}, null,
           new long[]{capacity, capacity});
       totalCapacity += capacity*2;
       cluster.triggerHeartbeats();
@@ -1973,17 +1974,27 @@ public class TestBalancer {
         totalBlocks += dn.getNumBlocks();
       }
 
-      // add datanode in new rack
-      String newRack = "/rack" + (++numOfRacks);
+      // Add datanodes in existing racks. A new rack would make every block
+      // group mis-placed, and the NameNode would then reconstruct internal
+      // blocks on the new rack while the balancer moves them.
       cluster.startDataNodes(conf, 2, true, null,
-          new String[]{newRack, newRack}, null,
+          new String[]{"/rack2", "/rack3"}, null,
           new long[]{capacity, capacity});
       totalCapacity += capacity*2;
       cluster.triggerHeartbeats();
 
-      // add datanode to exclude list
+      // Exclude a datanode on a rack with 3 datanodes. Excluding one on a rack
+      // with 2 datanodes leaves a single datanode on that rack that the
+      // balancer can see; none of its internal blocks can be moved without
+      // reducing the number of racks of the block group.
       Set<String> excludedList = new HashSet<>();
-      excludedList.add(datanodeReport[0].getXferAddr());
+      for (DatanodeInfo dn : datanodeReport) {
+        if (dn.getNetworkLocation().equals("/rack0")) {
+          excludedList.add(dn.getXferAddr());
+          break;
+        }
+      }
+      assertEquals(1, excludedList.size());
       BalancerParameters.Builder pBuilder = new BalancerParameters.Builder();
       pBuilder.setExcludedNodes(excludedList);
 
