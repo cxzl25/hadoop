@@ -41,6 +41,7 @@ import static org.apache.hadoop.hdfs.DFSConfigKeys.DFS_WEB_AUTHENTICATION_KERBER
 
 import java.lang.reflect.Field;
 import org.apache.hadoop.hdfs.protocol.ErasureCodingPolicy;
+import org.apache.hadoop.hdfs.server.blockmanagement.BlockManager;
 import org.apache.hadoop.hdfs.server.blockmanagement.BlockPlacementPolicyWithNodeGroup;
 import org.apache.hadoop.net.NetworkTopologyWithNodeGroup;
 import org.junit.jupiter.api.AfterAll;
@@ -543,7 +544,11 @@ public class TestBalancer {
           break;
         }
       }
-      assertEquals(expectedExcludedNodes, actualExcludedNodeCount);
+      // The loop above stops at the first unbalanced node, so the count is
+      // complete only when every node was checked.
+      if (balanced) {
+        assertEquals(expectedExcludedNodes, actualExcludedNodeCount);
+      }
     } while (!balanced);
   }
 
@@ -900,9 +905,10 @@ public class TestBalancer {
           == 0) {
         assertEquals(ExitStatus.NO_MOVE_PROGRESS.getExitCode(), run);
         return;
-      } else if(run == ExitStatus.NO_MOVE_BLOCK.getExitCode()) {
+      } else if (run == ExitStatus.NO_MOVE_BLOCK.getExitCode()
+          || run == ExitStatus.NO_MOVE_PROGRESS.getExitCode()) {
         LOG.error("Exit status returned: " + run);
-        throw new Exception(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode()));
+        throw new Exception(String.valueOf(run));
       } else {
         assertEquals(ExitStatus.SUCCESS.getExitCode(), run);
       }
@@ -1998,9 +2004,21 @@ public class TestBalancer {
       BalancerParameters.Builder pBuilder = new BalancerParameters.Builder();
       pBuilder.setExcludedNodes(excludedList);
 
-      // start balancer and check the failed num of moving task
-      runBalancer(conf, totalUsedSpace, 0, totalCapacity, pBuilder.build(),
-          excludedList.size(), false);
+      // The balancer does not see the internal blocks on the excluded
+      // datanode, so a move can leave a block group on fewer racks. The
+      // NameNode would then reconstruct internal blocks to fix the placement
+      // while the balancer moves them. Stop NameNode reconstruction while the
+      // balancer runs.
+      BlockManager bm = cluster.getNamesystem().getBlockManager();
+      int maxReplicationStreams = bm.getMaxReplicationStreams();
+      bm.setMaxReplicationStreams(0, false);
+      try {
+        // start balancer and check the failed num of moving task
+        runBalancer(conf, totalUsedSpace, 0, totalCapacity, pBuilder.build(),
+            excludedList.size(), false);
+      } finally {
+        bm.setMaxReplicationStreams(maxReplicationStreams);
+      }
 
       // check total blocks, max wait time 60s
       final long blocksBeforeBalancer = totalBlocks;
@@ -2139,6 +2157,21 @@ public class TestBalancer {
   }
 
   /**
+   * Each block of these tests has one replica on /rack0 and one on /rack1, and
+   * all new nodes are on /rack2, so at most one replica of a block can be
+   * moved to the new nodes. Depending on which replicas were moved first, the
+   * last iteration either finds no source and target pair (NO_MOVE_BLOCK) or
+   * finds a pair without a block that can be moved (NO_MOVE_PROGRESS).
+   */
+  private static void assertNoMoveBlockOrNoMoveProgress(Exception e) {
+    String msg = e.getMessage();
+    assertTrue(
+        msg.equals(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode()))
+            || msg.equals(String.valueOf(ExitStatus.NO_MOVE_PROGRESS.getExitCode())),
+        "Unexpected exit status: " + msg);
+  }
+
+  /**
    * Test balancer with excluded target nodes.
    * One of three added nodes is excluded in the target nodes list.
    * Balancer should only move blocks to the two included nodes.
@@ -2161,8 +2194,7 @@ public class TestBalancer {
           false, false, p);
     });
 
-    assertTrue(exception.getMessage()
-        .contains(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode())));
+    assertNoMoveBlockOrNoMoveProgress(exception);
   }
 
   /**
@@ -2189,8 +2221,7 @@ public class TestBalancer {
           false, false, p);
     });
 
-    assertTrue(exception.getMessage()
-        .contains(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode())));
+    assertNoMoveBlockOrNoMoveProgress(exception);
   }
 
   /**

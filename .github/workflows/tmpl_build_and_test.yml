@@ -240,7 +240,7 @@ jobs:
       # never reaps orphaned processes. Tests that kill process trees would then see
       # the killed processes as zombies that are still "alive".
       options: --init --user ${{ needs.precondition.outputs.uid }}
-    # DIAGNOSTIC ONLY: TestBalancer test-only fix v2, the two striped tests only, 6 shards x 15 rounds, no surefire reruns.
+    # DIAGNOSTIC ONLY: TestBalancer test-only fix v4, testBalancerWithExcludeListWithStripedFile only, 6 shards x 15 rounds, no surefire reruns.
     timeout-minutes: 200
     strategy:
       fail-fast: false
@@ -291,7 +291,7 @@ jobs:
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
         run: |
-          TESTS='org.apache.hadoop.hdfs.server.balancer.TestBalancer#testBalancerWithStripedFile+testBalancerWithExcludeListWithStripedFile'
+          TESTS='org.apache.hadoop.hdfs.server.balancer.TestBalancer#testBalancerWithExcludeListWithStripedFile'
           echo "Tests: $TESTS"
           mkdir -p diag
           for r in $(seq 1 15); do
