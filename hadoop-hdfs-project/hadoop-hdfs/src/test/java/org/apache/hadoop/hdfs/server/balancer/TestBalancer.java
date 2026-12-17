@@ -543,7 +543,11 @@ public class TestBalancer {
           break;
         }
       }
-      assertEquals(expectedExcludedNodes, actualExcludedNodeCount);
+      // The loop above stops at the first unbalanced node, so the count is
+      // complete only when every node was checked.
+      if (balanced) {
+        assertEquals(expectedExcludedNodes, actualExcludedNodeCount);
+      }
     } while (!balanced);
   }
 
@@ -900,9 +904,10 @@ public class TestBalancer {
           == 0) {
         assertEquals(ExitStatus.NO_MOVE_PROGRESS.getExitCode(), run);
         return;
-      } else if(run == ExitStatus.NO_MOVE_BLOCK.getExitCode()) {
+      } else if (run == ExitStatus.NO_MOVE_BLOCK.getExitCode()
+          || run == ExitStatus.NO_MOVE_PROGRESS.getExitCode()) {
         LOG.error("Exit status returned: " + run);
-        throw new Exception(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode()));
+        throw new Exception(String.valueOf(run));
       } else {
         assertEquals(ExitStatus.SUCCESS.getExitCode(), run);
       }
@@ -2139,6 +2144,21 @@ public class TestBalancer {
   }
 
   /**
+   * Each block of these tests has one replica on /rack0 and one on /rack1, and
+   * all new nodes are on /rack2, so at most one replica of a block can be
+   * moved to the new nodes. Depending on which replicas were moved first, the
+   * last iteration either finds no source and target pair (NO_MOVE_BLOCK) or
+   * finds a pair without a block that can be moved (NO_MOVE_PROGRESS).
+   */
+  private static void assertNoMoveBlockOrNoMoveProgress(Exception e) {
+    String msg = e.getMessage();
+    assertTrue(
+        msg.equals(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode()))
+            || msg.equals(String.valueOf(ExitStatus.NO_MOVE_PROGRESS.getExitCode())),
+        "Unexpected exit status: " + msg);
+  }
+
+  /**
    * Test balancer with excluded target nodes.
    * One of three added nodes is excluded in the target nodes list.
    * Balancer should only move blocks to the two included nodes.
@@ -2161,8 +2181,7 @@ public class TestBalancer {
           false, false, p);
     });
 
-    assertTrue(exception.getMessage()
-        .contains(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode())));
+    assertNoMoveBlockOrNoMoveProgress(exception);
   }
 
   /**
@@ -2189,8 +2208,7 @@ public class TestBalancer {
           false, false, p);
     });
 
-    assertTrue(exception.getMessage()
-        .contains(String.valueOf(ExitStatus.NO_MOVE_BLOCK.getExitCode())));
+    assertNoMoveBlockOrNoMoveProgress(exception);
   }
 
   /**
