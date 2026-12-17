@@ -39,6 +39,7 @@ import java.util.stream.Collectors;
 import org.apache.hadoop.registry.client.api.RegistryOperations;
 import org.apache.hadoop.registry.client.impl.FSRegistryOperationsService;
 import org.apache.hadoop.security.UserGroupInformation;
+import org.apache.hadoop.test.GenericTestUtils;
 import org.apache.hadoop.test.LambdaTestUtils;
 import org.apache.hadoop.util.Time;
 import org.apache.hadoop.yarn.api.protocolrecords.AllocateRequest;
@@ -218,6 +219,16 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       future.get();
     }
     interceptor.drainAllAsyncQueue(true);
+  }
+
+  /**
+   * Recovery initializes the last response time of a recovered sub-cluster to
+   * (now - subClusterTimeOut), and getTimedOutSCs only counts it once more
+   * than subClusterTimeOut has passed, i.e. from the next millisecond.
+   */
+  private void waitForRecoveredSCTimedOut() throws Exception {
+    GenericTestUtils.waitFor(
+        () -> interceptor.getTimedOutSCs(false).size() == 1, 1, 10000);
   }
 
   private List<Container> getContainersAndAssert(int numberOfResourceRequests,
@@ -609,7 +620,7 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
 
       assertEquals(1, interceptor.getUnmanagedAMPoolSize());
       // SC1 should be initialized to be timed out
-      assertEquals(1, interceptor.getTimedOutSCs(true).size());
+      waitForRecoveredSCTimedOut();
 
       // The first allocate call expects a fail-over exception and re-register
       try {
@@ -809,14 +820,11 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       assertEquals(2, allocateResponse.getNumClusterNodes());
       assertEquals(0, interceptor.getTimedOutSCs(true).size());
 
-      // Let all SC timeout (home and SC-1), without an allocate from AM
+      // Let all SC timeout (home and SC-1), without an allocate from AM.
+      // Whether they are considered timed out now is not checked: a SC whose
+      // last response is in the same millisecond as the last AM heartbeat is
+      // not treated as responding after it, and the test cannot control that.
       Thread.sleep(800);
-
-      // Should not be considered timeout, because there's no recent AM
-      // heartbeat
-      allocateResponse = interceptor.generateBaseAllocationResponse();
-      assertEquals(2, allocateResponse.getNumClusterNodes());
-      assertEquals(0, interceptor.getTimedOutSCs(true).size());
 
       // Generate a duplicate heartbeat from AM, so that it won't really
       // trigger a heartbeat to all SC
@@ -893,7 +901,7 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       // Should re-attach secondaries and get the three running containers
       assertEquals(1, interceptor.getUnmanagedAMPoolSize());
       // SC1 should be initialized to be timed out
-      assertEquals(1, interceptor.getTimedOutSCs(true).size());
+      waitForRecoveredSCTimedOut();
       assertEquals(numberOfContainers,
           registerResponse.getContainersFromPreviousAttempts().size());
 

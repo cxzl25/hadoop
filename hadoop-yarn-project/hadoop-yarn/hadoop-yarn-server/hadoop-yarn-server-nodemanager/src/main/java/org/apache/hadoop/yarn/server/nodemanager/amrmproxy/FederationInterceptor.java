@@ -1741,16 +1741,13 @@ public class FederationInterceptor extends AbstractRequestInterceptor {
     Set<SubClusterId> timedOutSCs = new HashSet<>();
     for (Map.Entry<SubClusterId, Long> entry : this.lastSCResponseTime
         .entrySet()) {
-      if (entry.getValue() >= this.lastAMHeartbeatTime) {
+      if (entry.getValue() > this.lastAMHeartbeatTime) {
         // AM haven't heartbeat to us (and thus we to all SCs) for a long time,
-        // should not consider the SC as timed out. A response in the same
-        // millisecond as the AM heartbeat counts as after it.
+        // should not consider the SC as timed out
         continue;
       }
-      // Inclusive, so that a sub-cluster initialized to
-      // (now - subClusterTimeOut) on recovery is timed out right away
       long duration = this.clock.getTime() - entry.getValue();
-      if (duration >= this.subClusterTimeOut) {
+      if (duration > this.subClusterTimeOut) {
         if (verbose) {
           LOG.warn("Subcluster {} doesn't have a successful heartbeat for {} seconds for {}",
               entry.getKey(), (double) duration / 1000, this.attemptId);
