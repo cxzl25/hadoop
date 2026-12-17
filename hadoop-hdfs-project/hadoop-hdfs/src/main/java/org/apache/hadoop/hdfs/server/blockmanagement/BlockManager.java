@@ -1763,6 +1763,8 @@ public class BlockManager implements BlockStatsMXBean {
 
     int numBlocks = node.numBlocks();
     if(numBlocks == 0) {
+      blockLog.info("DIAG getBlocks: {} size={} numBlocks=0 storages={}",
+          datanode, size, diagStorages(node));
       return new BlocksWithLocations(new BlockWithLocations[0]);
     }
 
@@ -1781,30 +1783,40 @@ public class BlockManager implements BlockStatsMXBean {
     long totalSize = 0;
     BlockInfo curBlock;
     long hotTimePos = Time.now() - timeInterval;
+    int dIter = 0, dIncomplete = 0, dSmall = 0, dNoLoc = 0;
+    StringBuilder dNoLocSample = new StringBuilder();
     while(totalSize<size && iter.hasNext()) {
       curBlock = iter.next();
-      if(!curBlock.isComplete())  continue;
+      dIter++;
+      if(!curBlock.isComplete()) { dIncomplete++; continue; }
       if (curBlock.getNumBytes() < minBlockSize) {
+        dSmall++;
         continue;
       }
       if(timeInterval > 0 && isHotBlock(curBlock, hotTimePos)) {
         pending.add(curBlock);
       } else {
-        totalSize += addBlock(curBlock, results);
+        long a = addBlock(curBlock, results);
+        if (a == 0) { dNoLoc++; diagNoLoc(curBlock, dNoLocSample); }
+        totalSize += a;
       }
     }
     if(totalSize<size) {
       iter = node.getBlockIterator(0, storageInfos); // start from the beginning
       for(int i = 0; i < startBlock && totalSize < size && iter.hasNext(); i++) {
         curBlock = iter.next();
-        if(!curBlock.isComplete())  continue;
+        dIter++;
+        if(!curBlock.isComplete()) { dIncomplete++; continue; }
         if (curBlock.getNumBytes() < minBlockSize) {
+          dSmall++;
           continue;
         }
         if(timeInterval > 0 && isHotBlock(curBlock, hotTimePos)) {
           pending.add(curBlock);
         } else {
-          totalSize += addBlock(curBlock, results);
+          long a = addBlock(curBlock, results);
+          if (a == 0) { dNoLoc++; diagNoLoc(curBlock, dNoLocSample); }
+          totalSize += a;
         }
       }
     }
@@ -1812,8 +1824,17 @@ public class BlockManager implements BlockStatsMXBean {
     // asked size, it will add the pending hot block in end of return list.
     for(int i = 0; i < pending.size() && totalSize < size; i++) {
       curBlock = pending.get(i);
-      totalSize += addBlock(curBlock, results);
+      long a = addBlock(curBlock, results);
+      if (a == 0) { dNoLoc++; diagNoLoc(curBlock, dNoLocSample); }
+      totalSize += a;
     }
+    blockLog.info("DIAG getBlocks: {} size={} minBlockSize={} numBlocks={}"
+        + " storages={} nonStale={} iterated={} incomplete={} small={}"
+        + " hot={} noValidLoc={} returned={} totalSize={} noLocSample=[{}]",
+        datanode, size, minBlockSize, numBlocks,
+        diagStorages(node), storageInfos.length, dIter,
+        dIncomplete, dSmall, pending.size(), dNoLoc, results.size(), totalSize,
+        dNoLocSample);
     return new BlocksWithLocations(
         results.toArray(new BlockWithLocations[results.size()]));
   }
@@ -4520,6 +4541,30 @@ public class BlockManager implements BlockStatsMXBean {
    * @return the length of the added block; 0 if the block is not added. If the
    * added block is a block group, return its approximate internal block size
    */
+  private static String diagStorages(DatanodeDescriptor node) {
+    StringBuilder sb = new StringBuilder();
+    for (DatanodeStorageInfo s : node.getStorageInfos()) {
+      sb.append(s.getStorageID()).append("(blocks=").append(s.numBlocks())
+          .append(",stale=").append(s.areBlockContentsStale())
+          .append(",state=").append(s.getState()).append(") ");
+    }
+    return sb.toString();
+  }
+
+  private void diagNoLoc(BlockInfo block, StringBuilder sb) {
+    if (sb.length() > 2000) {
+      return;
+    }
+    sb.append(block).append(" {");
+    for (DatanodeStorageInfo storage : blocksMap.getStorages(block)) {
+      Block b = getBlockOnStorage(block, storage);
+      sb.append(storage).append('=').append(b).append(b != null
+          && invalidateBlocks.contains(storage.getDatanodeDescriptor(), b)
+          ? "(inv) " : " ");
+    }
+    sb.append("} ");
+  }
+
   private long addBlock(BlockInfo block, List<BlockWithLocations> results) {
     final List<DatanodeStorageInfo> locations = getValidLocations(block);
     if(locations.size() == 0) {

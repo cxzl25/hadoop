@@ -607,6 +607,11 @@ public class Dispatcher {
     long getSize() {
       return size;
     }
+
+    @Override
+    public String toString() {
+      return target + ":" + size;
+    }
   }
 
   /** A class that keeps track of a datanode. */
@@ -882,6 +887,9 @@ public class Dispatcher {
             + ") returns " + newBlksLocs.getBlocks().length + " blocks.");
       }
 
+      LOG.info("DIAG getBlockList " + this + " size=" + size
+          + " blocksToReceive=" + blocksToReceive + " returned="
+          + newBlksLocs.getBlocks().length + " srcBlocks=" + srcBlocks.size());
       long bytesReceived = 0;
       for (BlockWithLocations blkLocs : newBlksLocs.getBlocks()) {
         // Skip small blocks.
@@ -1052,6 +1060,9 @@ public class Dispatcher {
           try {
             final long received = getBlockList();
             if (received == 0) {
+              LOG.info("DIAG dispatchBlocks " + this + " received 0, return."
+                  + " scheduledSize=" + getScheduledSize() + " srcBlocks="
+                  + srcBlocks.size() + " tasks=" + tasks);
               return;
             }
             blocksToReceive -= received;

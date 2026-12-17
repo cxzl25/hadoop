@@ -240,7 +240,7 @@ jobs:
       # never reaps orphaned processes. Tests that kill process trees would then see
       # the killed processes as zombies that are still "alive".
       options: --init --user ${{ needs.precondition.outputs.uid }}
-    # DIAGNOSTIC ONLY: TestBalancer with replica-report/write2IdFile patch, 6 shards x 4 rounds, no surefire reruns.
+    # DIAGNOSTIC ONLY: TestBalancer#testBalancerWithExcludeListWithStripedFile with getBlocks/Dispatcher diag logs, 6 shards x 15 rounds, no surefire reruns.
     timeout-minutes: 200
     strategy:
       fail-fast: false
@@ -291,10 +291,10 @@ jobs:
             -Dmaven.test.failure.ignore=true -Dsurefire.rerunFailingTestsCount=0
             -Dsurefire.failIfNoSpecifiedTests=false
         run: |
-          TESTS=$(sed -E 's#^\*\*/##; s#\.java$##; s#/#.#g' .github/gha-tests/census/testbalancer.txt | paste -sd, -)
+          TESTS='org.apache.hadoop.hdfs.server.balancer.TestBalancer#testBalancerWithExcludeListWithStripedFile'
           echo "Tests: $TESTS"
           mkdir -p diag
-          for r in 1 2 3 4; do
+          for r in $(seq 1 15); do
             echo "::group::round $r"
             ./mvnw $MAVEN_ARGS -pl :hadoop-hdfs test -Dtest="$TESTS" > diag/round-$r.log 2>&1 || true
             grep -E "Tests run:|FAIL|ERROR\]|BUILD" diag/round-$r.log | tail -50 || true
