@@ -831,11 +831,14 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
       assertEquals(2, allocateResponse.getNumClusterNodes());
       assertEquals(0, interceptor.getTimedOutSCs(true).size());
 
-      // Let all SC timeout (home and SC-1), without an allocate from AM.
-      // Whether they are considered timed out now is not checked: a SC whose
-      // last response is in the same millisecond as the last AM heartbeat is
-      // not treated as responding after it, and the test cannot control that.
+      // Let all SC timeout (home and SC-1), without an allocate from AM
       Thread.sleep(800);
+
+      // Should not be considered timeout, because there's no recent AM
+      // heartbeat
+      allocateResponse = interceptor.generateBaseAllocationResponse();
+      assertEquals(2, allocateResponse.getNumClusterNodes());
+      assertEquals(0, interceptor.getTimedOutSCs(true).size());
 
       // Generate a duplicate heartbeat from AM, so that it won't really
       // trigger a heartbeat to all SC
