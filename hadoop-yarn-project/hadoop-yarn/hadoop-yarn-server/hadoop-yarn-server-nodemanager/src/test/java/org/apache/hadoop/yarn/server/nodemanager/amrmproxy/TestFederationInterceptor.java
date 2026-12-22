@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
@@ -188,10 +189,6 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
     // Disable StateStoreFacade cache
     conf.setInt(YarnConfiguration.FEDERATION_CACHE_TIME_TO_LIVE_SECS, 0);
 
-    // Set sub-cluster timeout to 500ms
-    conf.setLong(YarnConfiguration.FEDERATION_AMRMPROXY_SUBCLUSTER_TIMEOUT,
-        500);
-
     // Register UAM Retry Interval 1ms
     conf.setLong(YarnConfiguration.FEDERATION_AMRMPROXY_REGISTER_UAM_RETRY_INTERVAL, 1);
     return conf;
@@ -253,7 +250,7 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
    */
   private void waitForUAMRegistrations() throws Exception {
     for (Future<?> future : interceptor.getUamRegisterFutures().values()) {
-      future.get();
+      future.get(60, TimeUnit.SECONDS);
     }
   }
 
@@ -842,14 +839,18 @@ public class TestFederationInterceptor extends BaseAMRMProxyTest {
     // that a sub-cluster that has responded is not considered timed out while
     // the AM is idle
     interceptor.shutdown();
+    // Set sub-cluster timeout to 500ms, only for this test
+    YarnConfiguration conf = new YarnConfiguration(getConf());
+    conf.setLong(YarnConfiguration.FEDERATION_AMRMPROXY_SUBCLUSTER_TIMEOUT,
+        500);
     ConcurrentHashMap<String, MockResourceManagerFacade> secondaries =
         new ConcurrentHashMap<>();
     secondaries.put("SC-1",
-        new NextMillisecondResponseRM(new Configuration(getConf()), 10000));
+        new NextMillisecondResponseRM(new Configuration(conf), 10000));
     interceptor = new TestableFederationInterceptor(
-        new NextMillisecondResponseRM(new YarnConfiguration(getConf()), 0),
+        new NextMillisecondResponseRM(new YarnConfiguration(conf), 0),
         secondaries);
-    interceptor.init(new AMRMProxyApplicationContextImpl(nmContext, getConf(),
+    interceptor.init(new AMRMProxyApplicationContextImpl(nmContext, conf,
         attemptId, "test-user", null, null, null, registry));
 
     UserGroupInformation ugi =
